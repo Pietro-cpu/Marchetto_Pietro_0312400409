@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="it">
 
@@ -13,133 +12,138 @@
 
     <header>
         <h1>NIS2 Incident Management</h1>
-        <p>Sistema di gestione e monitoraggio degli incidenti informatici</p>
+        <p>Redazione e gestione delle notifiche di incidente significativo al CSIRT Italia
+           (D.Lgs. 138/2024)</p>
+        <nav>
+            <a href="#panoramica">Panoramica</a>
+            <a href="#nuovo">Nuovo incidente</a>
+            <a href="#incidenti">Incidenti</a>
+            <a href="#regole">Regole di significatività</a>
+            <a href="#matrice">Matrice campi</a>
+        </nav>
     </header>
 
     <main>
 
+        <div id="toast" role="status" aria-live="polite"></div>
+
         <!-- PANORAMICA -->
-        <section>
+        <section id="panoramica">
             <h2>Panoramica</h2>
-
             <div class="dashboard">
-
-                <div class="stat-card">
-                    <h3>Totale incidenti</h3>
-                    <p id="totalIncidents">0</p>
-                </div>
-
-                <div class="stat-card">
-                    <h3>Aperti</h3>
-                    <p id="openIncidents">0</p>
-                </div>
-
-                <div class="stat-card">
-                    <h3>In valutazione</h3>
-                    <p id="assessmentIncidents">0</p>
-                </div>
-
-                <div class="stat-card">
-                    <h3>Chiusi</h3>
-                    <p id="closedIncidents">0</p>
-                </div>
-
+                <div class="stat-card"><h3>Totale incidenti</h3><p id="totalIncidents">0</p></div>
+                <div class="stat-card"><h3>Aperti</h3><p id="openIncidents">0</p></div>
+                <div class="stat-card"><h3>Flusso di notifica attivo</h3><p id="assessmentIncidents">0</p></div>
+                <div class="stat-card"><h3>Chiusi</h3><p id="closedIncidents">0</p></div>
             </div>
         </section>
 
         <!-- NUOVO INCIDENTE -->
-        <section>
+        <section id="nuovo">
             <h2>Nuovo incidente</h2>
 
             <form id="incidentForm">
-
                 <label for="title">Titolo incidente</label>
-                <input type="text" id="title" required>
+                <input type="text" id="title" maxlength="150" required>
 
                 <label for="description">Descrizione</label>
-                <textarea id="description" required></textarea>
+                <textarea id="description" maxlength="3000" required></textarea>
 
-                <label for="affectedService">Servizio coinvolto</label>
-                <select id="affectedService" required>
-                    <option value="">Seleziona un servizio</option>
-                    <option value="CUP">CUP</option>
-                    <option value="SISTEMI_CLINICI">Sistemi clinici</option>
-                    <option value="IAM">IAM</option>
-                </select>
+                <div class="grid-2">
+                    <div>
+                        <label for="affectedService">Servizio critico coinvolto</label>
+                        <select id="affectedService" required>
+                            <option value="">Seleziona un servizio</option>
+                            <option value="CUP">CUP - prenotazioni</option>
+                            <option value="SISTEMI_CLINICI">Sistemi clinici</option>
+                            <option value="IAM">IAM - gestione identità</option>
+                        </select>
+                    </div>
+                    <div></div>
+                    <div>
+                        <label for="detectedAt">Data e ora di rilevamento</label>
+                        <input type="datetime-local" id="detectedAt" required>
+                    </div>
+                    <div>
+                        <label for="awareAt">Data e ora di presa di conoscenza</label>
+                        <input type="datetime-local" id="awareAt" required>
+                    </div>
+                    <div>
+                        <label for="outageMinutes">Durata dell'interruzione (minuti)</label>
+                        <input type="number" id="outageMinutes" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label for="affectedUsers">Utenti impattati</label>
+                        <input type="number" id="affectedUsers" min="0" value="0" required>
+                    </div>
+                </div>
 
-                <label for="detectedAt">Data e ora di rilevamento</label>
-                <input type="datetime-local" id="detectedAt" required>
-
-                <label for="awareAt">Data e ora di presa di conoscenza</label>
-                <input type="datetime-local" id="awareAt" required>
-
-                <label for="outageMinutes">Durata dell'indisponibilità (minuti)</label>
-                <input type="number" id="outageMinutes" min="0" required>
-
-                <label for="affectedUsers">Utenti coinvolti</label>
-                <input type="number" id="affectedUsers" min="0" value="0" required>
-
-                <p>Impatto sull'incidente</p>
-
-                <label for="confidentialityImpact">Riservatezza</label>
-                <select id="confidentialityImpact">
-                    <option value="">Non ancora valutato</option>
-                    <option value="true">Sì</option>
-                    <option value="false">No</option>
-                </select>
-
-                <label for="integrityImpact">Integrità</label>
-                <select id="integrityImpact">
-                    <option value="">Non ancora valutato</option>
-                    <option value="true">Sì</option>
-                    <option value="false">No</option>
-                </select>
-
-                <label for="availabilityImpact">Disponibilità</label>
-                <select id="availabilityImpact">
-                    <option value="">Non ancora valutato</option>
-                    <option value="true">Sì</option>
-                    <option value="false">No</option>
-                </select>
+                <fieldset>
+                    <legend>Impatto</legend>
+                    <div class="grid-3">
+                        <div>
+                            <label for="confidentialityImpact">Riservatezza</label>
+                            <select id="confidentialityImpact">
+                                <option value="">Non ancora valutato</option>
+                                <option value="true">Sì</option>
+                                <option value="false">No</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="integrityImpact">Integrità</label>
+                            <select id="integrityImpact">
+                                <option value="">Non ancora valutato</option>
+                                <option value="true">Sì</option>
+                                <option value="false">No</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="availabilityImpact">Disponibilità</label>
+                            <select id="availabilityImpact">
+                                <option value="">Non ancora valutato</option>
+                                <option value="true">Sì</option>
+                                <option value="false">No</option>
+                            </select>
+                        </div>
+                    </div>
+                </fieldset>
 
                 <button type="submit">Registra incidente</button>
-
             </form>
         </section>
 
         <!-- INCIDENTI REGISTRATI -->
-        <section>
-            <h2>Incidenti registrati</h2>
-
-            <button type="button" id="loadIncidents">
-                Aggiorna elenco
-            </button>
-
-            <div id="incidentList">
-                <p>Caricamento incidenti...</p>
+        <section id="incidenti">
+            <div class="section-header">
+                <h2>Incidenti registrati</h2>
+                <button type="button" id="loadIncidents" class="secondary">Aggiorna elenco</button>
             </div>
+            <div id="incidentList"><p>Caricamento incidenti...</p></div>
         </section>
 
         <!-- CONFIGURAZIONE REGOLE -->
-        <section>
+        <section id="regole">
             <h2>Regole di significatività</h2>
-
-            <p>
-                Configura le soglie operative per ciascun servizio.
-                Le modifiche vengono salvate nel database.
+            <p class="hint">
+                Un incidente è significativo se, per il servizio coinvolto, la durata
+                <strong>o</strong> gli utenti impattati raggiungono la soglia, <strong>oppure</strong>
+                se c'è perdita di riservatezza e il servizio tratta dati per cui questo
+                criterio è attivo. Solo gli incidenti significativi attivano il flusso di notifica.
             </p>
-
-            <div id="significanceRules">
-                <p>Caricamento delle regole...</p>
-            </div>
-
+            <div id="significanceRules" class="dashboard"><p>Caricamento delle regole...</p></div>
         </section>
 
-        <p id="message"></p>
+        <!-- MATRICE -->
+        <section id="matrice">
+            <h2>Matrice dei campi per adempimento</h2>
+            <p class="hint">Generata dal codice (catalogo dei campi): O = obbligatorio,
+                F = facoltativo, - = non previsto.
+                <a href="/api/obligation-fields/matrix.md" target="_blank">Versione Markdown</a></p>
+            <div id="fieldMatrix"></div>
+        </section>
 
     </main>
 
     <script src="app.js"></script>
-
 </body>
 </html>
