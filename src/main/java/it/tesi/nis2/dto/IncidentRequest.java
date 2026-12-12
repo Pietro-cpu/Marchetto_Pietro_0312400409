@@ -29,6 +29,7 @@ public record IncidentRequest(
     @NotNull
     OffsetDateTime awareAt,
 
+    @NotNull
     @Min(0)
     Integer outageMinutes,
     @Min(0)
