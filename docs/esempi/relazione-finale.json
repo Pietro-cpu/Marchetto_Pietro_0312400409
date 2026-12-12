@@ -1,0 +1,66 @@
+{
+  "exportFormat" : "nis2-csirt-export/1",
+  "exportedAt" : "2026-12-12T15:18:00.120946599Z",
+  "document" : {
+    "id" : "1a7c0bf0-3827-4782-aa14-b5333706dea1",
+    "incidentId" : "8122dc9c-d158-42b6-8045-4c1174039945",
+    "obligationType" : "FINAL_REPORT",
+    "status" : "TRANSMITTED",
+    "dueAt" : "2027-01-12T15:17:59.700700Z",
+    "transmittedAt" : "2026-12-12T15:17:59.889699Z",
+    "transmittedLate" : false,
+    "transmittedVersionId" : "4eba469a-1c3c-43e7-8c56-16bf88e756fc"
+  },
+  "version" : {
+    "id" : "4eba469a-1c3c-43e7-8c56-16bf88e756fc",
+    "versionNumber" : 2,
+    "finalized" : true,
+    "createdAt" : "2026-12-12T15:17:59.862872Z",
+    "contentSha256" : "94081d5d7cbd063b3b50857772bf55d84b78033aec6c92dbc4223063c74514fb",
+    "integrityVerified" : true
+  },
+  "content" : {
+    "schema" : "nis2-obligation-document/1",
+    "obligationType" : "FINAL_REPORT",
+    "documentId" : "1a7c0bf0-3827-4782-aa14-b5333706dea1",
+    "incidentId" : "8122dc9c-d158-42b6-8045-4c1174039945",
+    "dueAt" : "2027-01-12T15:17:59.700700Z",
+    "fields" : {
+      "incidentTitle" : "Ransomware sui server dei sistemi clinici",
+      "affectedService" : "SISTEMI_CLINICI",
+      "detectedAt" : "2026-12-12T12:47:59Z",
+      "awareAt" : "2026-12-12T13:17:59Z",
+      "affectedUsers" : 140,
+      "outageMinutes" : 95,
+      "taxonomyId" : "NIS-ESSENZIALI-2025",
+      "taxonomyEntryCode" : "IS-1",
+      "taxonomyEntryDescription" : "Il soggetto NIS ha evidenza della perdita di riservatezza, verso l’esterno, di dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
+      "contactName" : "Responsabile SOC - Mario Rossi",
+      "contactEmail" : "soc@asl-esempio.it",
+      "contactPhone" : null,
+      "summary" : "Ransomware sui sistemi clinici, servizio interrotto.",
+      "suspectedMalicious" : true,
+      "crossBorderImpact" : false,
+      "severity" : "CRITICA",
+      "impactAssessment" : "Fermo di 95 minuti; esfiltrazione di referti.",
+      "indicatorsOfCompromise" : null,
+      "mitigationMeasures" : "Isolamento rete clinica, ripristino da backup offline, reset credenziali.",
+      "detailedDescription" : "Accesso via VPN con credenziali compromesse, movimento laterale, esfiltrazione, cifratura.",
+      "rootCause" : "Credenziali VPN compromesse senza MFA.",
+      "crossBorderDetails" : null
+    },
+    "classificationHistory" : [ {
+      "reclassificationId" : "f9c26f03-ca23-4be5-8eda-fabf5a6a7a64",
+      "previousTaxonomyId" : "NIS-ESSENZIALI-2025",
+      "previousEntryCode" : "IS-3",
+      "previousDescription" : "Il soggetto NIS ha evidenza della violazione dei livelli di servizio attesi dei suoi servizi e/o delle sue attività, sulla base dei livelli di servizio atteso (SL) definiti ai sensi della misura DE.CM-01.",
+      "newTaxonomyId" : "NIS-ESSENZIALI-2025",
+      "newEntryCode" : "IS-1",
+      "newDescription" : "Il soggetto NIS ha evidenza della perdita di riservatezza, verso l’esterno, di dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
+      "reclassifiedAt" : "2026-12-12T15:17:59.787241Z",
+      "reason" : "L analisi forense ha rilevato esfiltrazione di referti clinici prima della cifratura.",
+      "afterNotificationTransmitted" : true,
+      "notificationVersionId" : "ece81a31-1a62-48d7-80d8-c83e60c54f17"
+    } ]
+  }
+}
