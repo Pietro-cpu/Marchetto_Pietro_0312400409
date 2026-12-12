@@ -13,9 +13,11 @@ import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
 import org.openpdf.text.FontFactory;
+import org.openpdf.text.HeaderFooter;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;
 import org.openpdf.text.Phrase;
+import org.openpdf.text.Rectangle;
 import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
@@ -117,6 +119,16 @@ public class DocumentExportService {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document pdf = new Document(PageSize.A4, 40, 40, 40, 40);
         PdfWriter.getInstance(pdf, out);
+
+        // Piè di pagina su ogni pagina: versione, hash e numero di pagina
+        HeaderFooter pageFooter = new HeaderFooter(new Phrase(
+            "Versione " + version.getId() + " - SHA-256 " + version.getContentSha256()
+                + (verifyIntegrity(version) ? " (integrità verificata)" : " (INTEGRITÀ NON VERIFICATA)")
+                + " - pag. ", small), true);
+        pageFooter.setBorder(Rectangle.TOP);
+        pageFooter.setAlignment(Element.ALIGN_LEFT);
+        pdf.setFooter(pageFooter);
+
         pdf.open();
 
         pdf.addTitle(titleOf(type));
@@ -180,13 +192,7 @@ public class DocumentExportService {
             }
         }
 
-        pdf.add(Chunk.NEWLINE);
-        Paragraph footer = new Paragraph(
-            "SHA-256 del contenuto: " + version.getContentSha256()
-                + (verifyIntegrity(version) ? "  (integrità verificata)" : "  (INTEGRITÀ NON VERIFICATA)")
-                + "\nGenerato il " + OffsetDateTime.now(clock), small);
-        footer.setAlignment(Element.ALIGN_LEFT);
-        pdf.add(footer);
+        pdf.add(new Paragraph("Generato il " + OffsetDateTime.now(clock), small));
 
         pdf.close();
         return out.toByteArray();
