@@ -49,6 +49,11 @@ public class Incident {
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
+    // Esito dell'ultima valutazione di significatività: null = non ancora valutato
+    private Boolean significant;
+
+    private OffsetDateTime significanceEvaluatedAt;
+
     public Incident() {
     }
 //Esegue un metodo prima del primo salvataggio
@@ -82,6 +87,15 @@ public class Incident {
     public Boolean getAvailabilityImpact() { return availabilityImpact; }
     public IncidentStatus getStatus() { return status; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
+    public Boolean getSignificant() { return significant; }
+    public OffsetDateTime getSignificanceEvaluatedAt() { return significanceEvaluatedAt; }
+
+    public void setId(UUID id) { this.id = id; }
+    public void setStatus(IncidentStatus status) { this.status = status; }
+    public void setSignificant(Boolean significant) { this.significant = significant; }
+    public void setSignificanceEvaluatedAt(OffsetDateTime value) {
+        this.significanceEvaluatedAt = value;
+    }
 
     public void setTitle(String title) { this.title = title; }
     public void setDescription(String description) { this.description = description; }

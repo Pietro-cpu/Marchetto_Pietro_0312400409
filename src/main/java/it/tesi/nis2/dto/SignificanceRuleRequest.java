@@ -6,12 +6,15 @@ import jakarta.validation.constraints.NotNull;
 public record SignificanceRuleRequest(
 
     @NotNull
-    @Min(0)
+    @Min(1)
     Integer outageThresholdMinutes,
 
     @NotNull
-    @Min(0)
+    @Min(1)
     Integer affectedUsersThreshold,
+
+    @NotNull
+    Boolean confidentialityBreachSignificant,
 
     @NotNull
     Boolean active

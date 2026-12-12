@@ -39,6 +39,21 @@ public class TaxonomyQueryService {
             .toList();
     }
 
+    public record TaxonomyCountsResponse(
+        UUID versionId, String namespace, Integer sourceVersion,
+        long predicatesCount, long entriesCount, String checksum) {}
+
+    public TaxonomyCountsResponse getCounts(UUID versionId) {
+        var version = versionRepository.findById(versionId)
+            .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND, "Versione non trovata"));
+        return new TaxonomyCountsResponse(
+            version.getId(), version.getNamespace(), version.getSourceVersion(),
+            predicateRepository.countByVersion(versionId),
+            entryRepository.countByVersion(versionId),
+            version.getChecksum());
+    }
+
     public List<TaxonomyEntryResponse> getEntries(UUID predicateId) {
         return entryRepository.findByPredicateId(predicateId)
             .stream()

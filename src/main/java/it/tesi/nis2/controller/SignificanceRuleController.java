@@ -47,6 +47,9 @@ public class SignificanceRuleController {
                     rule.setAffectedUsersThreshold(
                             request.affectedUsersThreshold());
 
+                    rule.setConfidentialityBreachSignificant(
+                            request.confidentialityBreachSignificant());
+
                     rule.setActive(request.active());
 
                     SignificanceRule savedRule = ruleRepository.save(rule);

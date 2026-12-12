@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import it.tesi.nis2.entity.NormativeTaxonomyCategory;
 
@@ -12,4 +13,11 @@ public interface NormativeTaxonomyCategoryRepository
 
     List<NormativeTaxonomyCategory> findByTaxonomyVersion_IdOrderBySortOrder(
             UUID versionId);
+
+    /** Query di conteggio delle categorie caricate per una tassonomia. */
+    @Query("""
+        select count(c) from NormativeTaxonomyCategory c
+        where c.taxonomyVersion.taxonomyId = :taxonomyId
+        """)
+    long countCategories(String taxonomyId);
 }

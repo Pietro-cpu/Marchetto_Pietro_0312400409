@@ -1,9 +1,7 @@
 package it.tesi.nis2.entity;
 
-import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
-import java.time.OffsetDateTime;
 import jakarta.persistence.*;
 
 @Entity
@@ -38,6 +36,15 @@ public class ObligationDocument {
     @Column(nullable = false)
     private int latestVersionNumber = 0;
 
+    // Versione congelata al momento della finalizzazione
+    private UUID finalizedVersionId;
+
+    // Versione effettivamente trasmessa al CSIRT (immutabile)
+    private UUID transmittedVersionId;
+
+    // true se la trasmissione è avvenuta oltre il termine previsto
+    private Boolean transmittedLate;
+
     @PrePersist
     void prePersist() {
         if (id == null) id = UUID.randomUUID();
@@ -58,6 +65,13 @@ public class ObligationDocument {
     public void setTransmittedAt(OffsetDateTime transmittedAt) {
         this.transmittedAt = transmittedAt;
     }
+    public UUID getFinalizedVersionId() { return finalizedVersionId; }
+    public void setFinalizedVersionId(UUID value) { this.finalizedVersionId = value; }
+    public UUID getTransmittedVersionId() { return transmittedVersionId; }
+    public void setTransmittedVersionId(UUID value) { this.transmittedVersionId = value; }
+    public Boolean getTransmittedLate() { return transmittedLate; }
+    public void setTransmittedLate(Boolean value) { this.transmittedLate = value; }
+
     public UUID getId() { return id; }
     public Incident getIncident() { return incident; }
     public void setIncident(Incident incident) { this.incident = incident; }

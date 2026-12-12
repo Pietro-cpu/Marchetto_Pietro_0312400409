@@ -12,4 +12,9 @@ public interface TaxonomyPredicateRepository
         extends JpaRepository<TaxonomyPredicate, UUID> {
 
     List<TaxonomyPredicate> findByTaxonomyVersionId(UUID versionId);
+
+    /** Query di conteggio delle categorie (predicati) della tassonomia ACN. */
+    @org.springframework.data.jpa.repository.Query(
+        "select count(p) from TaxonomyPredicate p where p.taxonomyVersion.id = :versionId")
+    long countByVersion(UUID versionId);
 }

@@ -1,4 +1,3 @@
-
 package it.tesi.nis2.service;
 
 import java.time.OffsetDateTime;
@@ -15,15 +14,25 @@ import it.tesi.nis2.dto.IncidentReclassificationRequest;
 import it.tesi.nis2.entity.Incident;
 import it.tesi.nis2.entity.IncidentClassification;
 import it.tesi.nis2.entity.IncidentReclassification;
-import it.tesi.nis2.entity.ObligationDocument;
+import it.tesi.nis2.entity.NormativeTaxonomyEntry;
 import it.tesi.nis2.entity.ObligationDocumentStatus;
 import it.tesi.nis2.entity.ObligationType;
 import it.tesi.nis2.repository.IncidentClassificationRepository;
 import it.tesi.nis2.repository.IncidentReclassificationRepository;
 import it.tesi.nis2.repository.IncidentRepository;
+import it.tesi.nis2.repository.NormativeTaxonomyEntryRepository;
 import it.tesi.nis2.repository.ObligationDocumentRepository;
-import it.tesi.nis2.repository.ObligationDocumentVersionRepository;
 
+/**
+ * Classificazione dell'incidente secondo la tassonomia caricata e gestione
+ * della riclassificazione tardiva.
+ *
+ * <p>La classificazione corrente è un puntatore aggiornabile; ogni cambiamento
+ * genera un evento {@link IncidentReclassification} append-only che conserva
+ * classificazione precedente, nuova, momento, motivazione e riferimento alla
+ * versione della notifica 72h eventualmente già trasmessa. I documenti già
+ * trasmessi non vengono toccati: la relazione finale espone lo storico.
+ */
 @Service
 public class IncidentClassificationService {
 
@@ -31,20 +40,20 @@ public class IncidentClassificationService {
     private final IncidentClassificationRepository classificationRepository;
     private final IncidentReclassificationRepository reclassificationRepository;
     private final ObligationDocumentRepository documentRepository;
-    private final ObligationDocumentVersionRepository versionRepository;
+    private final NormativeTaxonomyEntryRepository taxonomyEntryRepository;
 
     public IncidentClassificationService(
             IncidentRepository incidentRepository,
             IncidentClassificationRepository classificationRepository,
             IncidentReclassificationRepository reclassificationRepository,
             ObligationDocumentRepository documentRepository,
-            ObligationDocumentVersionRepository versionRepository) {
+            NormativeTaxonomyEntryRepository taxonomyEntryRepository) {
 
         this.incidentRepository = incidentRepository;
         this.classificationRepository = classificationRepository;
         this.reclassificationRepository = reclassificationRepository;
         this.documentRepository = documentRepository;
-        this.versionRepository = versionRepository;
+        this.taxonomyEntryRepository = taxonomyEntryRepository;
     }
 
     @Transactional
@@ -57,15 +66,18 @@ public class IncidentClassificationService {
         if (classificationRepository.findByIncident_Id(incidentId).isPresent()) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
-                "L'incidente possiede già una classificazione iniziale"
+                "L'incidente possiede già una classificazione: usare la riclassificazione"
             );
         }
+
+        NormativeTaxonomyEntry entry =
+            resolveEntry(request.taxonomyId(), request.entryCode());
 
         IncidentClassification classification = new IncidentClassification();
         classification.setIncident(incident);
         classification.setTaxonomyId(request.taxonomyId());
-        classification.setEntryCode(request.entryCode());
-        classification.setDescriptionSnapshot(request.description());
+        classification.setEntryCode(entry.getEntryCode());
+        classification.setDescriptionSnapshot(entry.getDescription());
         classification.setClassifiedAt(OffsetDateTime.now());
 
         return classificationRepository.save(classification);
@@ -93,6 +105,21 @@ public class IncidentClassificationService {
             );
         }
 
+        boolean finalReportClosed = documentRepository
+            .findByIncident_IdAndObligationType(incidentId, ObligationType.FINAL_REPORT)
+            .map(d -> d.getStatus() != ObligationDocumentStatus.DRAFT)
+            .orElse(false);
+
+        if (finalReportClosed) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "La relazione finale è già stata finalizzata: la classificazione non è più modificabile"
+            );
+        }
+
+        NormativeTaxonomyEntry entry =
+            resolveEntry(request.taxonomyId(), request.entryCode());
+
         IncidentReclassification event = new IncidentReclassification();
 
         event.setIncident(incident);
@@ -102,36 +129,31 @@ public class IncidentClassificationService {
         event.setPreviousDescription(current.getDescriptionSnapshot());
 
         event.setNewTaxonomyId(request.taxonomyId());
-        event.setNewEntryCode(request.entryCode());
-        event.setNewDescription(request.description());
+        event.setNewEntryCode(entry.getEntryCode());
+        event.setNewDescription(entry.getDescription());
 
         event.setReason(request.reason());
         event.setReclassifiedAt(OffsetDateTime.now());
 
-        // Se la notifica 72h è già stata trasmessa,
-        // registriamo l'ID della sua ultima versione.
+        // Se la notifica 72h è già stata trasmessa si registra il riferimento
+        // alla versione trasmessa, che resta immutata.
         documentRepository.findByIncident_IdAndObligationType(
             incidentId,
             ObligationType.NOTIFICATION_72H
         ).filter(document ->
             document.getStatus() == ObligationDocumentStatus.TRANSMITTED
         ).ifPresent(document -> {
-            versionRepository
-                .findTopByDocument_IdOrderByVersionNumberDesc(document.getId())
-                .ifPresent(version ->
-                    event.setNotificationVersionId(version.getId())
-                );
+            event.setAfterNotificationTransmitted(true);
+            event.setNotificationVersionId(document.getTransmittedVersionId());
         });
 
         IncidentReclassification savedEvent =
             reclassificationRepository.save(event);
 
-        // Aggiorniamo la classificazione corrente.
-        // Lo storico precedente rimane nella tabella degli eventi.
         current.setTaxonomyId(request.taxonomyId());
-        current.setEntryCode(request.entryCode());
-        current.setDescriptionSnapshot(request.description());
-        current.setClassifiedAt(OffsetDateTime.now());
+        current.setEntryCode(entry.getEntryCode());
+        current.setDescriptionSnapshot(entry.getDescription());
+        current.setClassifiedAt(event.getReclassifiedAt());
 
         classificationRepository.save(current);
 
@@ -157,6 +179,29 @@ public class IncidentClassificationService {
 
         return reclassificationRepository
             .findByIncident_IdOrderByReclassifiedAtAsc(incidentId);
+    }
+
+    /** Vincola la classificazione a una voce effettivamente presente nella tassonomia caricata. */
+    private NormativeTaxonomyEntry resolveEntry(String taxonomyId, String entryCode) {
+
+        List<NormativeTaxonomyEntry> matches = taxonomyEntryRepository
+            .findByCategory_TaxonomyVersion_TaxonomyIdAndEntryCode(taxonomyId, entryCode);
+
+        if (matches.isEmpty()) {
+            throw new ResponseStatusException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "La voce " + entryCode + " non esiste nella tassonomia " + taxonomyId
+            );
+        }
+
+        if (matches.size() > 1) {
+            throw new ResponseStatusException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "Il codice " + entryCode + " è ambiguo nella tassonomia " + taxonomyId
+            );
+        }
+
+        return matches.get(0);
     }
 
     private Incident getIncident(UUID incidentId) {

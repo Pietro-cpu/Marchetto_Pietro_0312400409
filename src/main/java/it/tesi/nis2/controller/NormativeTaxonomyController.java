@@ -12,7 +12,6 @@ import it.tesi.nis2.dto.NormativeTaxonomyDetailResponse;
 import it.tesi.nis2.dto.NormativeTaxonomyDetailResponse.CategoryResponse;
 import it.tesi.nis2.dto.NormativeTaxonomyImportResponse;
 import it.tesi.nis2.dto.NormativeTaxonomySummaryResponse;
-import it.tesi.nis2.service.NormativeTaxonomyImportService;
 import it.tesi.nis2.service.NormativeTaxonomyJsonImportService;
 import it.tesi.nis2.service.NormativeTaxonomyQueryService;
 
@@ -20,27 +19,20 @@ import it.tesi.nis2.service.NormativeTaxonomyQueryService;
 @RequestMapping("/api/normative-taxonomies")
 public class NormativeTaxonomyController {
 
-    private final NormativeTaxonomyImportService importService;
     private final NormativeTaxonomyQueryService queryService;
-    private final NormativeTaxonomyJsonImportService jsonImportService;
-    
+    private final NormativeTaxonomyJsonImportService importService;
+
     public NormativeTaxonomyController(
-            NormativeTaxonomyImportService importService,
-            NormativeTaxonomyJsonImportService jsonImportService,
+            NormativeTaxonomyJsonImportService importService,
             NormativeTaxonomyQueryService queryService) {
-    	this.jsonImportService = jsonImportService;	
         this.importService = importService;
         this.queryService = queryService;
     }
-    @PostMapping("/import/{taxonomyKey}")
-    public NormativeTaxonomyImportResponse importTaxonomy(
-            @PathVariable String taxonomyKey) {
 
-        return jsonImportService.importTaxonomy(taxonomyKey);
-    }
-    @PostMapping("/dpcm-111-2025/import")
-    public NormativeTaxonomyImportResponse importDpcm111() {
-        return importService.importDpcm111();
+    /** Rilegge la cartella delle tassonomie e importa le versioni nuove. */
+    @PostMapping("/reload")
+    public List<NormativeTaxonomyImportResponse> reload() {
+        return importService.importAll();
     }
 
     @GetMapping
@@ -60,6 +52,7 @@ public class NormativeTaxonomyController {
         return queryService.findCategories(taxonomyId);
     }
 
+    /** Esito delle query di conteggio (da riportare nella relazione). */
     @GetMapping("/{taxonomyId}/counts")
     public NormativeTaxonomyQueryService.TaxonomyCountsResponse getCounts(
             @PathVariable String taxonomyId) {

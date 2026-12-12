@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.*;
 
 import it.tesi.nis2.dto.IncidentClassificationRequest;
 import it.tesi.nis2.dto.IncidentReclassificationRequest;
-import it.tesi.nis2.entity.IncidentClassification;
-import it.tesi.nis2.entity.IncidentReclassification;
+import it.tesi.nis2.dto.IncidentClassificationResponse;
+import it.tesi.nis2.dto.IncidentReclassificationResponse;
 import it.tesi.nis2.service.IncidentClassificationService;
 
 @RestController
@@ -26,34 +26,39 @@ public class IncidentClassificationController {
     }
 
     @PostMapping("/classification")
-    public IncidentClassification assignInitialClassification(
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    public IncidentClassificationResponse assignInitialClassification(
             @PathVariable UUID incidentId,
             @Valid @RequestBody IncidentClassificationRequest request) {
 
-        return classificationService.assignInitialClassification(
-            incidentId, request
-        );
+        return IncidentClassificationResponse.fromEntity(
+            classificationService.assignInitialClassification(incidentId, request));
     }
 
     @GetMapping("/classification")
-    public IncidentClassification getCurrentClassification(
+    public IncidentClassificationResponse getCurrentClassification(
             @PathVariable UUID incidentId) {
 
-        return classificationService.getCurrentClassification(incidentId);
+        return IncidentClassificationResponse.fromEntity(
+            classificationService.getCurrentClassification(incidentId));
     }
 
     @PostMapping("/reclassifications")
-    public IncidentReclassification reclassify(
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    public IncidentReclassificationResponse reclassify(
             @PathVariable UUID incidentId,
             @Valid @RequestBody IncidentReclassificationRequest request) {
 
-        return classificationService.reclassify(incidentId, request);
+        return IncidentReclassificationResponse.fromEntity(
+            classificationService.reclassify(incidentId, request));
     }
 
     @GetMapping("/reclassifications")
-    public List<IncidentReclassification> getHistory(
+    public List<IncidentReclassificationResponse> getHistory(
             @PathVariable UUID incidentId) {
 
-        return classificationService.getHistory(incidentId);
+        return classificationService.getHistory(incidentId).stream()
+            .map(IncidentReclassificationResponse::fromEntity)
+            .toList();
     }
 }

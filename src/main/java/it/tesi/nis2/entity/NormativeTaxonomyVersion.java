@@ -33,6 +33,12 @@ public class NormativeTaxonomyVersion {
 
     private LocalDate acquiredAt;
 
+    // Impronta del file sorgente importato e momento dell'importazione
+    @Column(length = 64)
+    private String sourceSha256;
+
+    private java.time.OffsetDateTime importedAt;
+
     public NormativeTaxonomyVersion() {
     }
 
@@ -60,4 +66,8 @@ public class NormativeTaxonomyVersion {
     public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
     public LocalDate getAcquiredAt() { return acquiredAt; }
     public void setAcquiredAt(LocalDate acquiredAt) { this.acquiredAt = acquiredAt; }
+    public String getSourceSha256() { return sourceSha256; }
+    public void setSourceSha256(String value) { this.sourceSha256 = value; }
+    public java.time.OffsetDateTime getImportedAt() { return importedAt; }
+    public void setImportedAt(java.time.OffsetDateTime value) { this.importedAt = value; }
 }

@@ -1,4 +1,3 @@
-
 package it.tesi.nis2.dto;
 
 import java.time.OffsetDateTime;
@@ -21,6 +20,8 @@ public record IncidentResponse(
     Boolean integrityImpact,
     Boolean availabilityImpact,
     IncidentStatus status,
+    Boolean significant,
+    OffsetDateTime significanceEvaluatedAt,
     OffsetDateTime createdAt
 ) {
 
@@ -39,6 +40,8 @@ public record IncidentResponse(
             incident.getIntegrityImpact(),
             incident.getAvailabilityImpact(),
             incident.getStatus(),
+            incident.getSignificant(),
+            incident.getSignificanceEvaluatedAt(),
             incident.getCreatedAt()
         );
     }

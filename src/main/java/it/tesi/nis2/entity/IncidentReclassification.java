@@ -18,32 +18,37 @@ public class IncidentReclassification {
     @JoinColumn(name = "incident_id", nullable = false)
     private Incident incident;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private String previousTaxonomyId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private String previousEntryCode;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(updatable = false, columnDefinition = "TEXT")
     private String previousDescription;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private String newTaxonomyId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private String newEntryCode;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(updatable = false, columnDefinition = "TEXT")
     private String newDescription;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(nullable = false, updatable = false, columnDefinition = "TEXT")
     private String reason;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private OffsetDateTime reclassifiedAt;
 
     // Riferimento alla versione della notifica 72h già trasmessa
+    @Column(updatable = false)
     private UUID notificationVersionId;
+
+    // true se la riclassificazione è avvenuta dopo la trasmissione della notifica 72h
+    @Column(nullable = false, updatable = false)
+    private boolean afterNotificationTransmitted;
 
     // Sarà valorizzato quando verrà creata la versione del rapporto finale
     private UUID finalReportVersionId;
@@ -130,6 +135,14 @@ public class IncidentReclassification {
 
     public void setNotificationVersionId(UUID value) {
         this.notificationVersionId = value;
+    }
+
+    public boolean isAfterNotificationTransmitted() {
+        return afterNotificationTransmitted;
+    }
+
+    public void setAfterNotificationTransmitted(boolean value) {
+        this.afterNotificationTransmitted = value;
     }
 
     public UUID getFinalReportVersionId() {

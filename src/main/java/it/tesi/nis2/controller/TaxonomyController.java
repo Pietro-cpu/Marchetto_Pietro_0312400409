@@ -30,6 +30,12 @@ public class TaxonomyController {
         return taxonomyService.getPredicates(versionId);
     }
 
+    @GetMapping("/versions/{versionId}/counts")
+    public TaxonomyQueryService.TaxonomyCountsResponse getCounts(
+            @PathVariable UUID versionId) {
+        return taxonomyService.getCounts(versionId);
+    }
+
     @GetMapping("/predicates/{predicateId}/entries")
     public List<TaxonomyEntryResponse> getEntries(
             @PathVariable UUID predicateId) {

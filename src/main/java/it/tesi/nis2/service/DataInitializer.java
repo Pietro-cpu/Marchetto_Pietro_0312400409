@@ -20,17 +20,23 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
 
-        createRule(AffectedService.CUP, 60, 100);
+        // Soglie dichiarate nella sezione "Contestualizzazione" della relazione.
+        // CUP: servizio di prenotazione, tollera interruzioni brevi.
+        createRule(AffectedService.CUP, 60, 100, false);
 
-        createRule(AffectedService.SISTEMI_CLINICI, 30, 20);
+        // Sistemi clinici: trattano dati sanitari (art. 9 GDPR), qualsiasi
+        // perdita di riservatezza è significativa.
+        createRule(AffectedService.SISTEMI_CLINICI, 30, 20, true);
 
-        createRule(AffectedService.IAM, 30, 20);
+        // IAM: la compromissione di credenziali abilita l'accesso agli altri servizi.
+        createRule(AffectedService.IAM, 30, 20, true);
     }
 
     private void createRule(
             AffectedService service,
             int outageThreshold,
-            int usersThreshold) {
+            int usersThreshold,
+            boolean confidentialityBreachSignificant) {
 
         if (ruleRepository.findByAffectedService(service).isPresent()) {
             return;
@@ -41,6 +47,7 @@ public class DataInitializer implements CommandLineRunner {
         rule.setAffectedService(service);
         rule.setOutageThresholdMinutes(outageThreshold);
         rule.setAffectedUsersThreshold(usersThreshold);
+        rule.setConfidentialityBreachSignificant(confidentialityBreachSignificant);
         rule.setActive(true);
 
         ruleRepository.save(rule);

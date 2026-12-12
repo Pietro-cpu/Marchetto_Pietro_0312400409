@@ -26,6 +26,12 @@ public class SignificanceRule {
     @Column(name = "affected_users_threshold", nullable = false)
     private Integer affectedUsersThreshold;
 
+    // Se true, qualsiasi perdita di riservatezza dei dati trattati dal servizio
+    // (es. dati sanitari, credenziali) rende l'incidente significativo
+    // indipendentemente da durata e utenti impattati.
+    @Column(name = "confidentiality_breach_significant", nullable = false)
+    private Boolean confidentialityBreachSignificant = false;
+
     @Column(nullable = false)
     private Boolean active;
 
@@ -65,6 +71,14 @@ public class SignificanceRule {
 
     public void setAffectedUsersThreshold(Integer affectedUsersThreshold) {
         this.affectedUsersThreshold = affectedUsersThreshold;
+    }
+
+    public Boolean getConfidentialityBreachSignificant() {
+        return confidentialityBreachSignificant;
+    }
+
+    public void setConfidentialityBreachSignificant(Boolean value) {
+        this.confidentialityBreachSignificant = value;
     }
 
     public Boolean getActive() {

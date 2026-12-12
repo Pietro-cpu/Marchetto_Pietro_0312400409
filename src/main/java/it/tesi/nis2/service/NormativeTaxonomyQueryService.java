@@ -112,21 +112,34 @@ public class NormativeTaxonomyQueryService {
         return findByTaxonomyId(taxonomyId).categories();
     }
 
+    /**
+     * Conteggio eseguito con query aggregate sul database (COUNT), non
+     * contando gli oggetti in memoria: è il valore da confrontare con il
+     * documento ufficiale allegato.
+     */
     public TaxonomyCountsResponse getCounts(String taxonomyId) {
 
-        NormativeTaxonomyDetailResponse taxonomy =
-                findByTaxonomyId(taxonomyId);
+        NormativeTaxonomyVersion version = versionRepository
+                .findByTaxonomyId(taxonomyId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Tassonomia non trovata: " + taxonomyId
+                ));
 
         return new TaxonomyCountsResponse(
-                taxonomy.taxonomyId(),
-                taxonomy.categoriesCount(),
-                taxonomy.entriesCount()
+                version.getTaxonomyId(),
+                categoryRepository.countCategories(taxonomyId),
+                entryRepository.countEntries(taxonomyId),
+                version.getAcquiredAt(),
+                version.getSourceSha256()
         );
     }
 
     public record TaxonomyCountsResponse(
             String taxonomyId,
-            int categoriesCount,
-            int entriesCount
+            long categoriesCount,
+            long entriesCount,
+            java.time.LocalDate acquiredAt,
+            String sourceSha256
     ) {}
 }

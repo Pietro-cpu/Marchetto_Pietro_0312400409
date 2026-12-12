@@ -1,118 +1,145 @@
-
 {
   "taxonomyId": "DPCM-111-2025-ICP",
   "title": "Tabella 1 - Incidenti con impatto ICP",
-  "source": {
-    "document": "Decreto del Presidente del Consiglio dei Ministri 4 giugno 2025, n. 111",
-    "publication": "Gazzetta Ufficiale n. 177 del 1 agosto 2025",
-    "effectiveDate": "2025-08-16",
-    "annex": "Allegato - Tabella 1",
-    "sourceUrl": "https://www.gazzettaufficiale.it/eli/id/2025/08/01/25G00116/sg",
-    "acquiredAt": "2026-12-08"
-  },
+  "sourceDocument": "Decreto del Presidente del Consiglio dei Ministri 4 giugno 2025, n. 111",
+  "publication": "Gazzetta Ufficiale n. 177 del 1 agosto 2025",
+  "effectiveDate": "2025-08-16",
+  "annex": "Allegato - Tabella 1",
+  "sourceUrl": "https://www.gazzettaufficiale.it/eli/id/2025/08/01/25G00116/sg",
+  "acquiredAt": "2026-12-08",
   "categories": [
     {
+      "categoryCode": "ICP-CAT-1",
       "name": "Infezione (Initial exploitation)",
+      "sortOrder": 1,
       "entries": [
         {
-          "code": "ICP-A-1",
-          "description": "Infezione (Initial exploitation). Il soggetto ha evidenza dell'effettiva esecuzione non autorizzata di codice o malware veicolato attraverso vettori di infezione o sfruttando vulnerabilita' di risorse esposte in rete."
+          "entryCode": "ICP-A-1",
+          "description": "Infezione (Initial exploitation). Il soggetto ha evidenza dell'effettiva esecuzione non autorizzata di codice o malware veicolato attraverso vettori di infezione o sfruttando vulnerabilita' di risorse esposte in rete.",
+          "sortOrder": 1
         }
       ]
     },
     {
+      "categoryCode": "ICP-CAT-2",
       "name": "Guasto (Fault)",
+      "sortOrder": 2,
       "entries": [
         {
-          "code": "ICP-A-2",
-          "description": "Violazione del livello di servizio atteso, definito dal soggetto incluso nel perimetro ai sensi di quanto previsto nelle misure di sicurezza di cui all'allegato B, in termini di risorse di calcolo, memoria e/o banda passante."
+          "entryCode": "ICP-A-2",
+          "description": "Violazione del livello di servizio atteso, definito dal soggetto incluso nel perimetro ai sensi di quanto previsto nelle misure di sicurezza di cui all'allegato B, in termini di risorse di calcolo, memoria e/o banda passante.",
+          "sortOrder": 1
         },
         {
-          "code": "ICP-A-3",
-          "description": "Violazione del livello di servizio atteso, definito dal soggetto incluso nel perimetro ai sensi di quanto previsto nelle misure di sicurezza di cui all'allegato B, di hot-replica e/o cold-replica e/o sito(i) di disaster recovery, se previsti."
+          "entryCode": "ICP-A-3",
+          "description": "Violazione del livello di servizio atteso, definito dal soggetto incluso nel perimetro ai sensi di quanto previsto nelle misure di sicurezza di cui all'allegato B, di hot-replica e/o cold-replica e/o sito(i) di disaster recovery, se previsti.",
+          "sortOrder": 2
         },
         {
-          "code": "ICP-A-4",
-          "description": "Violazione del livello di servizio atteso, definito dal soggetto incluso nel perimetro ai sensi di quanto previsto nelle misure di sicurezza di cui all'allegato B, in termini di indisponibilita', di perdita irreversibile o corruzione irreversibile dei dati provenienti dalle componenti di campo (attuatori e sensori)."
+          "entryCode": "ICP-A-4",
+          "description": "Violazione del livello di servizio atteso, definito dal soggetto incluso nel perimetro ai sensi di quanto previsto nelle misure di sicurezza di cui all'allegato B, in termini di indisponibilita', di perdita irreversibile o corruzione irreversibile dei dati provenienti dalle componenti di campo (attuatori e sensori).",
+          "sortOrder": 3
         },
         {
-          "code": "ICP-A-5",
-          "description": "Dati hot-replica e/o cold-replica e/o sito(i) di disaster recovery e/o backup, se previsti, persi o corrotti in modo irreversibile."
+          "entryCode": "ICP-A-5",
+          "description": "Dati hot-replica e/o cold-replica e/o sito(i) di disaster recovery e/o backup, se previsti, persi o corrotti in modo irreversibile.",
+          "sortOrder": 4
         },
         {
-          "code": "ICP-A-6",
-          "description": "Perdita di confidenzialita' o integrita'."
+          "entryCode": "ICP-A-6",
+          "description": "Perdita di confidenzialita' o integrita'.",
+          "sortOrder": 5
         },
         {
-          "code": "ICP-A-7",
-          "description": "Perdita e/o corruzione dati irreversibile."
+          "entryCode": "ICP-A-7",
+          "description": "Perdita e/o corruzione dati irreversibile.",
+          "sortOrder": 6
         },
         {
-          "code": "ICP-A-8",
-          "description": "Perdita e/o compromissione di chiavi di cifratura e/o certificati."
+          "entryCode": "ICP-A-8",
+          "description": "Perdita e/o compromissione di chiavi di cifratura e/o certificati.",
+          "sortOrder": 7
         },
         {
-          "code": "ICP-A-9",
-          "description": "Perdita e/o compromissione di credenziali utenti."
+          "entryCode": "ICP-A-9",
+          "description": "Perdita e/o compromissione di credenziali utenti.",
+          "sortOrder": 8
         },
         {
-          "code": "ICP-A-10",
-          "description": "Violazione del livello di servizio atteso, definito dal soggetto incluso nel perimetro ai sensi di quanto previsto dalle misure di sicurezza di cui all'allegato B, in termini di impossibilita' di accesso fisico alle componenti."
+          "entryCode": "ICP-A-10",
+          "description": "Violazione del livello di servizio atteso, definito dal soggetto incluso nel perimetro ai sensi di quanto previsto dalle misure di sicurezza di cui all'allegato B, in termini di impossibilita' di accesso fisico alle componenti.",
+          "sortOrder": 9
         }
       ]
     },
     {
+      "categoryCode": "ICP-CAT-3",
       "name": "Installazione (Establish Persistence)",
+      "sortOrder": 3,
       "entries": [
         {
-          "code": "ICP-A-11",
-          "description": "Ottenimento di privilegi di livello superiore (Privilege Escalation). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche, condotte dall'interno della rete, utili ad ottenere permessi di livello superiore."
+          "entryCode": "ICP-A-11",
+          "description": "Ottenimento di privilegi di livello superiore (Privilege Escalation). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche, condotte dall'interno della rete, utili ad ottenere permessi di livello superiore.",
+          "sortOrder": 1
         },
         {
-          "code": "ICP-A-12",
-          "description": "Persistenza (Persistence): Il soggetto ha evidenza dell'impiego non autorizzato di tecniche, condotte all'interno della rete, utili ad ottenere persistenza di codice malevolo o d'accesso."
+          "entryCode": "ICP-A-12",
+          "description": "Persistenza (Persistence): Il soggetto ha evidenza dell'impiego non autorizzato di tecniche, condotte all'interno della rete, utili ad ottenere persistenza di codice malevolo o d'accesso.",
+          "sortOrder": 2
         },
         {
-          "code": "ICP-A-13",
-          "description": "Evasione delle difese (Defence Evasion). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche attraverso cui sono stati effettivamente elusi i sistemi di sicurezza."
+          "entryCode": "ICP-A-13",
+          "description": "Evasione delle difese (Defence Evasion). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche attraverso cui sono stati effettivamente elusi i sistemi di sicurezza.",
+          "sortOrder": 3
         },
         {
-          "code": "ICP-A-14",
-          "description": "Comando e Controllo (Command and Control). Il soggetto ha evidenza di comunicazioni non autorizzate verso l'esterno della rete."
+          "entryCode": "ICP-A-14",
+          "description": "Comando e Controllo (Command and Control). Il soggetto ha evidenza di comunicazioni non autorizzate verso l'esterno della rete.",
+          "sortOrder": 4
         },
         {
-          "code": "ICP-A-15",
-          "description": "Esplorazione (Discovery). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche, condotte dall'interno della rete, utili ad effettuare attivita' di ricognizione."
+          "entryCode": "ICP-A-15",
+          "description": "Esplorazione (Discovery). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche, condotte dall'interno della rete, utili ad effettuare attivita' di ricognizione.",
+          "sortOrder": 5
         }
       ]
     },
     {
+      "categoryCode": "ICP-CAT-4",
       "name": "Movimenti laterali (Lateral Movement)",
+      "sortOrder": 4,
       "entries": [
         {
-          "code": "ICP-A-16",
-          "description": "Raccolta di credenziali (Credential Access). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad acquisire, dall'interno della rete, credenziali valide per l'autenticazione alle risorse di rete o rinviene copie non autorizzate."
+          "entryCode": "ICP-A-16",
+          "description": "Raccolta di credenziali (Credential Access). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad acquisire, dall'interno della rete, credenziali valide per l'autenticazione alle risorse di rete o rinviene copie non autorizzate.",
+          "sortOrder": 1
         },
         {
-          "code": "ICP-A-17",
-          "description": "Movimenti laterali (Lateral Movement). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad accedere o eseguire codice tra risorse interne della rete."
+          "entryCode": "ICP-A-17",
+          "description": "Movimenti laterali (Lateral Movement). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad accedere o eseguire codice tra risorse interne della rete.",
+          "sortOrder": 2
         },
         {
-          "code": "ICP-A-18",
-          "description": "Raccolta (Collection). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili a raccogliere, dall'interno della rete, dati di interesse di terze parti o ne rinviene copie non autorizzate."
+          "entryCode": "ICP-A-18",
+          "description": "Raccolta (Collection). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili a raccogliere, dall'interno della rete, dati di interesse di terze parti o ne rinviene copie non autorizzate.",
+          "sortOrder": 3
         }
       ]
     },
     {
+      "categoryCode": "ICP-CAT-5",
       "name": "Azioni sugli obiettivi (Action on objs)",
+      "sortOrder": 5,
       "entries": [
         {
-          "code": "ICP-A-19",
-          "description": "Esfiltrazione (Exfiltration). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad esfiltrare dati dall'interno della rete verso risorse esterne."
+          "entryCode": "ICP-A-19",
+          "description": "Esfiltrazione (Exfiltration). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad esfiltrare dati dall'interno della rete verso risorse esterne.",
+          "sortOrder": 1
         },
         {
-          "code": "ICP-A-20",
-          "description": "Accesso non autorizzato o con abuso dei privilegi concessi. Il soggetto ha evidenza, anche sulla base di parametri quali-quantitativi, dell'accesso non autorizzato o con abuso dei privilegi concessi, dall'interno della rete, a dati digitali."
+          "entryCode": "ICP-A-20",
+          "description": "Accesso non autorizzato o con abuso dei privilegi concessi. Il soggetto ha evidenza, anche sulla base di parametri quali-quantitativi, dell'accesso non autorizzato o con abuso dei privilegi concessi, dall'interno della rete, a dati digitali.",
+          "sortOrder": 2
         }
       ]
     }

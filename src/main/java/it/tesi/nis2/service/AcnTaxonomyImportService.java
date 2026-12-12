@@ -7,7 +7,8 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,8 +25,6 @@ import it.tesi.nis2.repository.TaxonomyVersionRepository;
 @Service
 public class AcnTaxonomyImportService {
 
-    private static final String RESOURCE_PATH =
-            "taxonomies/misp/acn-machinetag.json";
 
     private static final String SOURCE_URL =
             "https://github.com/MISP/misp-taxonomies/blob/main/acn/machinetag.json";
@@ -34,12 +33,17 @@ public class AcnTaxonomyImportService {
     private final TaxonomyVersionRepository versionRepository;
     private final TaxonomyPredicateRepository predicateRepository;
     private final TaxonomyEntryRepository entryRepository;
+    private final Resource source;
 
     public AcnTaxonomyImportService(
             ObjectMapper objectMapper,
             TaxonomyVersionRepository versionRepository,
             TaxonomyPredicateRepository predicateRepository,
-            TaxonomyEntryRepository entryRepository) {
+            TaxonomyEntryRepository entryRepository,
+            @Value("${nis2.taxonomy.misp-location:classpath:taxonomies/misp/acn-machinetag.json}")
+            Resource source) {
+
+        this.source = source;
 
         this.objectMapper = objectMapper;
         this.versionRepository = versionRepository;
@@ -51,8 +55,7 @@ public class AcnTaxonomyImportService {
     public String importTaxonomy(LocalDateTime acquiredAt) {
 
         try {
-            ClassPathResource resource =
-                    new ClassPathResource(RESOURCE_PATH);
+            Resource resource = source;
 
             byte[] jsonBytes;
 

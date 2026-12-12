@@ -1,4 +1,3 @@
-
 package it.tesi.nis2.dto;
 
 import java.time.OffsetDateTime;
@@ -15,11 +14,19 @@ public record ObligationDocumentResponse(
     ObligationDocumentStatus status,
     OffsetDateTime dueAt,
     OffsetDateTime transmittedAt,
-    int latestVersionNumber
+    int latestVersionNumber,
+    UUID finalizedVersionId,
+    UUID transmittedVersionId,
+    Boolean transmittedLate,
+    boolean overdue
 ) {
 
     public static ObligationDocumentResponse fromEntity(
-            ObligationDocument document) {
+            ObligationDocument document, OffsetDateTime now) {
+
+        boolean overdue = document.getStatus() != ObligationDocumentStatus.TRANSMITTED
+            && document.getDueAt() != null
+            && now.isAfter(document.getDueAt());
 
         return new ObligationDocumentResponse(
             document.getId(),
@@ -28,7 +35,11 @@ public record ObligationDocumentResponse(
             document.getStatus(),
             document.getDueAt(),
             document.getTransmittedAt(),
-            document.getLatestVersionNumber()
+            document.getLatestVersionNumber(),
+            document.getFinalizedVersionId(),
+            document.getTransmittedVersionId(),
+            document.getTransmittedLate(),
+            overdue
         );
     }
 }

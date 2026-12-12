@@ -1,16 +1,19 @@
-
 package it.tesi.nis2.service;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -22,163 +25,200 @@ import it.tesi.nis2.entity.NormativeTaxonomyVersion;
 import it.tesi.nis2.repository.NormativeTaxonomyCategoryRepository;
 import it.tesi.nis2.repository.NormativeTaxonomyEntryRepository;
 import it.tesi.nis2.repository.NormativeTaxonomyVersionRepository;
+import it.tesi.nis2.util.Hashing;
 
+/**
+ * Caricamento "a dati" delle tassonomie normative.
+ *
+ * <p>All'avvio vengono letti tutti i file JSON che corrispondono al pattern
+ * {@code nis2.taxonomy.official-location}. Per aggiungere una nuova versione
+ * della tassonomia basta depositare un nuovo file JSON (con un nuovo
+ * {@code taxonomyId}) nella cartella: non serve modificare il codice né, se il
+ * pattern punta al file system ({@code file:...}), ricompilare.
+ *
+ * <p>Ogni versione è identificata dal proprio {@code taxonomyId} ed è immutabile:
+ * un file con un {@code taxonomyId} già presente viene ignorato. Ogni file è
+ * importato in una transazione separata: un file malformato non compromette
+ * gli altri.
+ */
 @Service
 public class NormativeTaxonomyJsonImportService {
-
-    private static final Map<String, String> RESOURCES = Map.of(
-        "nis-important-379907-2025",
-        "taxonomies/official/nis/nis-important-379907-2025.json",
-
-        "nis-essential-379907-2025",
-        "taxonomies/official/nis/nis-essential-379907-2025.json",
-
-        "law-90-2024-2026",
-        "taxonomies/official/nis/law-90-2024-2026.json"
-    );
 
     private final ObjectMapper objectMapper;
     private final NormativeTaxonomyVersionRepository versionRepository;
     private final NormativeTaxonomyCategoryRepository categoryRepository;
     private final NormativeTaxonomyEntryRepository entryRepository;
+    private final TransactionTemplate transactionTemplate;
+    private final String location;
 
     public NormativeTaxonomyJsonImportService(
             ObjectMapper objectMapper,
             NormativeTaxonomyVersionRepository versionRepository,
             NormativeTaxonomyCategoryRepository categoryRepository,
-            NormativeTaxonomyEntryRepository entryRepository) {
+            NormativeTaxonomyEntryRepository entryRepository,
+            TransactionTemplate transactionTemplate,
+            @Value("${nis2.taxonomy.official-location:classpath*:taxonomies/official/**/*.json}")
+            String location) {
 
         this.objectMapper = objectMapper;
         this.versionRepository = versionRepository;
         this.categoryRepository = categoryRepository;
         this.entryRepository = entryRepository;
+        this.transactionTemplate = transactionTemplate;
+        this.location = location;
     }
 
-    @Transactional
-    public NormativeTaxonomyImportResponse importTaxonomy(String key) {
+    /** Importa tutti i file trovati nella posizione configurata. */
+    public List<NormativeTaxonomyImportResponse> importAll() {
 
-        String resourcePath = RESOURCES.get(key);
+        Resource[] resources;
 
-        if (resourcePath == null) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Chiave tassonomia non riconosciuta: " + key
-            );
+        try {
+            resources = new PathMatchingResourcePatternResolver().getResources(location);
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                "Impossibile leggere le tassonomie da " + location, e);
         }
 
-        try (InputStream input = new ClassPathResource(resourcePath)
-                .getInputStream()) {
+        List<NormativeTaxonomyImportResponse> results = new ArrayList<>();
 
-            JsonNode root = objectMapper.readTree(input);
-
-            String taxonomyId = root.path("taxonomyId").asText();
-
-            var existing = versionRepository.findByTaxonomyId(taxonomyId);
-
-            if (existing.isPresent()) {
-                List<NormativeTaxonomyCategory> categories =
-                    categoryRepository
-                        .findByTaxonomyVersion_IdOrderBySortOrder(
-                            existing.get().getId()
-                        );
-
-                int entriesCount = categories.stream()
-                    .mapToInt(category ->
-                        entryRepository
-                            .findByCategory_IdOrderBySortOrder(
-                                category.getId()
-                            ).size()
-                    )
-                    .sum();
-
-                return new NormativeTaxonomyImportResponse(
-                    taxonomyId,
-                    categories.size(),
-                    entriesCount,
-                    true,
-                    "Tassonomia già presente nel database."
-                );
+        for (Resource resource : resources) {
+            try {
+                results.add(transactionTemplate.execute(status -> importResource(resource)));
+            } catch (RuntimeException e) {
+                results.add(new NormativeTaxonomyImportResponse(
+                    resource.getFilename(), 0, 0, false,
+                    "ERRORE: " + e.getMessage()));
             }
+        }
 
-            NormativeTaxonomyVersion version =
-                new NormativeTaxonomyVersion();
+        return results;
+    }
 
-            version.setTaxonomyId(taxonomyId);
-            version.setTitle(root.path("title").asText());
-            version.setSourceDocument(
-                root.path("sourceDocument").asText()
-            );
-            version.setPublication(
-                root.path("publication").asText()
-            );
-            version.setEffectiveDate(
-                LocalDate.parse(root.path("effectiveDate").asText())
-            );
-            version.setAnnex(root.path("annex").asText());
-            version.setSourceUrl(root.path("sourceUrl").asText());
-            version.setAcquiredAt(
-                LocalDate.parse(root.path("acquiredAt").asText())
-            );
+    private NormativeTaxonomyImportResponse importResource(Resource resource) {
 
-            version = versionRepository.save(version);
+        byte[] bytes;
 
-            int categoriesImported = 0;
-            int entriesImported = 0;
+        try (InputStream input = resource.getInputStream()) {
+            bytes = input.readAllBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("Lettura fallita: " + resource.getFilename(), e);
+        }
 
-            for (JsonNode categoryNode : root.path("categories")) {
+        JsonNode root = objectMapper.readTree(bytes);
+        validate(root, resource.getFilename());
 
-                NormativeTaxonomyCategory category =
-                    new NormativeTaxonomyCategory();
+        String taxonomyId = root.path("taxonomyId").asString();
 
-                category.setTaxonomyVersion(version);
-                category.setCategoryCode(
-                    categoryNode.path("categoryCode").asText()
-                );
-                category.setName(
-                    categoryNode.path("name").asText()
-                );
-                category.setSortOrder(
-                    categoryNode.path("sortOrder").asInt()
-                );
-
-                category = categoryRepository.save(category);
-                categoriesImported++;
-
-                for (JsonNode entryNode : categoryNode.path("entries")) {
-
-                    NormativeTaxonomyEntry entry =
-                        new NormativeTaxonomyEntry();
-
-                    entry.setCategory(category);
-                    entry.setEntryCode(
-                        entryNode.path("entryCode").asText()
-                    );
-                    entry.setDescription(
-                        entryNode.path("description").asText()
-                    );
-                    entry.setSortOrder(
-                        entryNode.path("sortOrder").asInt()
-                    );
-
-                    entryRepository.save(entry);
-                    entriesImported++;
-                }
-            }
-
+        if (versionRepository.findByTaxonomyId(taxonomyId).isPresent()) {
             return new NormativeTaxonomyImportResponse(
                 taxonomyId,
-                categoriesImported,
-                entriesImported,
-                false,
-                "Importazione normativa completata."
-            );
+                (int) categoryRepository.countCategories(taxonomyId),
+                (int) entryRepository.countEntries(taxonomyId),
+                true,
+                "Versione già presente: file ignorato.");
+        }
 
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                "Errore durante l'importazione della tassonomia: "
-                    + e.getMessage(),
-                e
-            );
+        NormativeTaxonomyVersion version = new NormativeTaxonomyVersion();
+
+        version.setTaxonomyId(taxonomyId);
+        version.setTitle(root.path("title").asString());
+        version.setSourceDocument(root.path("sourceDocument").asString());
+        version.setPublication(root.path("publication").asString(null));
+        version.setEffectiveDate(LocalDate.parse(root.path("effectiveDate").asString()));
+        version.setAnnex(root.path("annex").asString(null));
+        version.setSourceUrl(root.path("sourceUrl").asString(null));
+        version.setAcquiredAt(LocalDate.parse(root.path("acquiredAt").asString()));
+        version.setSourceSha256(Hashing.sha256(bytes));
+        version.setImportedAt(OffsetDateTime.now());
+
+        version = versionRepository.save(version);
+
+        int categoriesImported = 0;
+        int entriesImported = 0;
+
+        for (JsonNode categoryNode : root.path("categories")) {
+
+            NormativeTaxonomyCategory category = new NormativeTaxonomyCategory();
+
+            category.setTaxonomyVersion(version);
+            category.setCategoryCode(categoryNode.path("categoryCode").asString());
+            category.setName(categoryNode.path("name").asString());
+            category.setSortOrder(categoryNode.path("sortOrder").asInt(categoriesImported + 1));
+
+            category = categoryRepository.save(category);
+            categoriesImported++;
+
+            int entryOrder = 1;
+
+            for (JsonNode entryNode : categoryNode.path("entries")) {
+
+                NormativeTaxonomyEntry entry = new NormativeTaxonomyEntry();
+
+                entry.setCategory(category);
+                entry.setEntryCode(entryNode.path("entryCode").asString());
+                entry.setDescription(entryNode.path("description").asString());
+                entry.setSortOrder(entryNode.path("sortOrder").asInt(entryOrder));
+                entryOrder++;
+
+                entryRepository.save(entry);
+                entriesImported++;
+            }
+        }
+
+        return new NormativeTaxonomyImportResponse(
+            taxonomyId,
+            categoriesImported,
+            entriesImported,
+            false,
+            "Importazione completata da " + resource.getFilename());
+    }
+
+    /** Controlli strutturali sul file prima di scrivere nel database. */
+    private static void validate(JsonNode root, String fileName) {
+
+        for (String field : List.of("taxonomyId", "title", "sourceDocument",
+                "effectiveDate", "acquiredAt")) {
+            if (root.path(field).asString("").isBlank()) {
+                throw new IllegalArgumentException(
+                    fileName + ": campo obbligatorio mancante '" + field + "'");
+            }
+        }
+
+        JsonNode categories = root.path("categories");
+
+        if (!categories.isArray() || categories.isEmpty()) {
+            throw new IllegalArgumentException(fileName + ": nessuna categoria");
+        }
+
+        Set<String> codes = new HashSet<>();
+
+        for (JsonNode category : categories) {
+
+            if (category.path("categoryCode").asString("").isBlank()
+                    || category.path("name").asString("").isBlank()) {
+                throw new IllegalArgumentException(
+                    fileName + ": categoria senza codice o nome");
+            }
+
+            JsonNode entries = category.path("entries");
+
+            if (!entries.isArray() || entries.isEmpty()) {
+                throw new IllegalArgumentException(
+                    fileName + ": categoria senza voci: " + category.path("name").asString());
+            }
+
+            for (JsonNode entry : entries) {
+                String code = entry.path("entryCode").asString("");
+                if (code.isBlank() || entry.path("description").asString("").isBlank()) {
+                    throw new IllegalArgumentException(
+                        fileName + ": voce senza codice o descrizione");
+                }
+                if (!codes.add(code)) {
+                    throw new IllegalArgumentException(
+                        fileName + ": codice voce duplicato " + code);
+                }
+            }
         }
     }
 }

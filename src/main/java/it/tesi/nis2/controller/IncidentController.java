@@ -11,6 +11,8 @@ import jakarta.validation.Valid;
 
 import it.tesi.nis2.dto.IncidentRequest;
 import it.tesi.nis2.dto.IncidentResponse;
+import it.tesi.nis2.dto.IncidentAuditResponse;
+import it.tesi.nis2.service.IncidentAuditService;
 import it.tesi.nis2.service.IncidentService;
 
 @RestController
@@ -18,9 +20,26 @@ import it.tesi.nis2.service.IncidentService;
 public class IncidentController {
 
     private final IncidentService service;
+    private final IncidentAuditService auditService;
 
-    public IncidentController(IncidentService service) {
+    public IncidentController(IncidentService service, IncidentAuditService auditService) {
         this.service = service;
+        this.auditService = auditService;
+    }
+
+    // Aggiornamento dei dati di un incidente
+    @PutMapping("/{id}")
+    public IncidentResponse update(
+            @PathVariable UUID id,
+            @Valid @RequestBody IncidentRequest request) {
+
+        return service.update(id, request);
+    }
+
+    // Traccia completa: documenti, versioni con hash, riclassificazioni
+    @GetMapping("/{id}/audit-trail")
+    public IncidentAuditResponse auditTrail(@PathVariable UUID id) {
+        return auditService.trail(id);
     }
 
     // Registrazione di un incidente
