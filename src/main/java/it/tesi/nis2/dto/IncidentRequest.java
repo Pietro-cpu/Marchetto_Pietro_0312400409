@@ -1,0 +1,43 @@
+
+package it.tesi.nis2.dto;
+
+import java.time.OffsetDateTime;
+
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import it.tesi.nis2.entity.AffectedService;
+
+public record IncidentRequest(
+
+    @NotBlank
+    @Size(max = 150)
+    String title,
+
+    @NotBlank
+    @Size(max = 3000)
+    String description,
+
+    @NotNull
+    AffectedService affectedService,
+
+    @NotNull
+    OffsetDateTime detectedAt,
+
+    @NotNull
+    OffsetDateTime awareAt,
+
+    @Min(0)
+    Integer outageMinutes,
+    @Min(0)
+    @NotNull
+    Integer affectedUsers,
+    Boolean confidentialityImpact,
+
+    Boolean integrityImpact,
+
+    Boolean availabilityImpact
+
+) {}

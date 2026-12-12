@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIS2 - Gestione incidenti</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>NIS2 Incident Management</h1>
+        <p>Sistema di gestione e monitoraggio degli incidenti informatici</p>
+    </header>
+
+    <main>
+
+        <!-- PANORAMICA -->
+        <section>
+            <h2>Panoramica</h2>
+
+            <div class="dashboard">
+
+                <div class="stat-card">
+                    <h3>Totale incidenti</h3>
+                    <p id="totalIncidents">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Aperti</h3>
+                    <p id="openIncidents">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>In valutazione</h3>
+                    <p id="assessmentIncidents">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Chiusi</h3>
+                    <p id="closedIncidents">0</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- NUOVO INCIDENTE -->
+        <section>
+            <h2>Nuovo incidente</h2>
+
+            <form id="incidentForm">
+
+                <label for="title">Titolo incidente</label>
+                <input type="text" id="title" required>
+
+                <label for="description">Descrizione</label>
+                <textarea id="description" required></textarea>
+
+                <label for="affectedService">Servizio coinvolto</label>
+                <select id="affectedService" required>
+                    <option value="">Seleziona un servizio</option>
+                    <option value="CUP">CUP</option>
+                    <option value="SISTEMI_CLINICI">Sistemi clinici</option>
+                    <option value="IAM">IAM</option>
+                </select>
+
+                <label for="detectedAt">Data e ora di rilevamento</label>
+                <input type="datetime-local" id="detectedAt" required>
+
+                <label for="awareAt">Data e ora di presa di conoscenza</label>
+                <input type="datetime-local" id="awareAt" required>
+
+                <label for="outageMinutes">Durata dell'indisponibilità (minuti)</label>
+                <input type="number" id="outageMinutes" min="0" required>
+
+                <label for="affectedUsers">Utenti coinvolti</label>
+                <input type="number" id="affectedUsers" min="0" value="0" required>
+
+                <p>Impatto sull'incidente</p>
+
+                <label for="confidentialityImpact">Riservatezza</label>
+                <select id="confidentialityImpact">
+                    <option value="">Non ancora valutato</option>
+                    <option value="true">Sì</option>
+                    <option value="false">No</option>
+                </select>
+
+                <label for="integrityImpact">Integrità</label>
+                <select id="integrityImpact">
+                    <option value="">Non ancora valutato</option>
+                    <option value="true">Sì</option>
+                    <option value="false">No</option>
+                </select>
+
+                <label for="availabilityImpact">Disponibilità</label>
+                <select id="availabilityImpact">
+                    <option value="">Non ancora valutato</option>
+                    <option value="true">Sì</option>
+                    <option value="false">No</option>
+                </select>
+
+                <button type="submit">Registra incidente</button>
+
+            </form>
+        </section>
+
+        <!-- INCIDENTI REGISTRATI -->
+        <section>
+            <h2>Incidenti registrati</h2>
+
+            <button type="button" id="loadIncidents">
+                Aggiorna elenco
+            </button>
+
+            <div id="incidentList">
+                <p>Caricamento incidenti...</p>
+            </div>
+        </section>
+
+        <!-- CONFIGURAZIONE REGOLE -->
+        <section>
+            <h2>Regole di significatività</h2>
+
+            <p>
+                Configura le soglie operative per ciascun servizio.
+                Le modifiche vengono salvate nel database.
+            </p>
+
+            <div id="significanceRules">
+                <p>Caricamento delle regole...</p>
+            </div>
+
+        </section>
+
+        <p id="message"></p>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+</html>

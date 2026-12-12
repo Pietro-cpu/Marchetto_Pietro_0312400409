@@ -1,0 +1,40 @@
+
+{
+  "taxonomyId": "NIS-ESSENZIALI-2025",
+  "title": "Incidenti significativi di base - soggetti essenziali",
+  "sourceDocument": "Determinazione ACN n. 379907 del 19 dicembre 2025",
+  "publication": "Pubblicazione ACN - applicabile dal 15 gennaio 2026",
+  "effectiveDate": "2026-01-15",
+  "annex": "Allegato 4",
+  "sourceUrl": "https://www.acn.gov.it/portale/documents/d/guest/detacn_obblighi_2511-v3_signed",
+  "acquiredAt": "2026-12-08",
+  "categories": [
+    {
+      "categoryCode": "NIS-ESS-INC",
+      "name": "Incidenti significativi di base - soggetti essenziali",
+      "sortOrder": 1,
+      "entries": [
+        {
+          "entryCode": "IS-1",
+          "description": "Il soggetto NIS ha evidenza della perdita di riservatezza, verso l’esterno, di dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
+          "sortOrder": 1
+        },
+        {
+          "entryCode": "IS-2",
+          "description": "Il soggetto NIS ha evidenza della perdita di integrità, con impatto verso l’esterno, di dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
+          "sortOrder": 2
+        },
+        {
+          "entryCode": "IS-3",
+          "description": "Il soggetto NIS ha evidenza della violazione dei livelli di servizio attesi dei suoi servizi e/o delle sue attività, sulla base dei livelli di servizio atteso (SL) definiti ai sensi della misura DE.CM-01.",
+          "sortOrder": 3
+        },
+        {
+          "entryCode": "IS-4",
+          "description": "Il soggetto NIS ha evidenza, anche sulla base dei parametri quali-quantitativi definiti ai sensi della misura DE.CM-01, dell’accesso, non autorizzato o con abuso dei privilegi concessi, a dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
+          "sortOrder": 4
+        }
+      ]
+    }
+  ]
+}

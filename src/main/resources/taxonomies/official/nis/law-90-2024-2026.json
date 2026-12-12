@@ -1,0 +1,35 @@
+
+{
+  "taxonomyId": "LEGGE-90-2024-2026",
+  "title": "Tassonomia degli incidenti - Legge 28 giugno 2024 n. 90",
+  "sourceDocument": "Determinazione ACN del 9 febbraio 2026",
+  "publication": "Gazzetta Ufficiale n. 39 del 17 febbraio 2026",
+  "effectiveDate": "2026-02-17",
+  "annex": "Allegato A",
+  "sourceUrl": "https://www.gazzettaufficiale.it/eli/gu/2026/02/17/39/sg/pdf#page=36",
+  "acquiredAt": "2026-12-08",
+  "categories": [
+    {
+      "categoryCode": "L90-INC",
+      "name": "Incidenti ai sensi della Legge 90/2024",
+      "sortOrder": 1,
+      "entries": [
+        {
+          "entryCode": "IS-1",
+          "description": "Il soggetto ha evidenza della perdita di riservatezza, verso l’esterno, di dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
+          "sortOrder": 1
+        },
+        {
+          "entryCode": "IS-2",
+          "description": "Il soggetto ha evidenza della perdita di integrità, con impatto verso l’esterno, di dati di sua proprietà o sui quali esercita il controllo, anche parziale.",
+          "sortOrder": 2
+        },
+        {
+          "entryCode": "IS-3",
+          "description": "Il soggetto ha evidenza della violazione dei livelli di servizio attesi dei suoi servizi e/o delle sue attività, sulla base dei livelli di servizio atteso (SL) stabiliti dal soggetto.",
+          "sortOrder": 3
+        }
+      ]
+    }
+  ]
+}

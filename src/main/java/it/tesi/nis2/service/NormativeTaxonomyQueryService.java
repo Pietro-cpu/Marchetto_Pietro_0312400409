@@ -1,0 +1,132 @@
+package it.tesi.nis2.service;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import it.tesi.nis2.dto.NormativeTaxonomyDetailResponse;
+import it.tesi.nis2.dto.NormativeTaxonomyDetailResponse.CategoryResponse;
+import it.tesi.nis2.dto.NormativeTaxonomyDetailResponse.EntryResponse;
+import it.tesi.nis2.dto.NormativeTaxonomySummaryResponse;
+import it.tesi.nis2.entity.NormativeTaxonomyCategory;
+import it.tesi.nis2.entity.NormativeTaxonomyEntry;
+import it.tesi.nis2.entity.NormativeTaxonomyVersion;
+import it.tesi.nis2.repository.NormativeTaxonomyCategoryRepository;
+import it.tesi.nis2.repository.NormativeTaxonomyEntryRepository;
+import it.tesi.nis2.repository.NormativeTaxonomyVersionRepository;
+
+@Service
+@Transactional(readOnly = true)
+public class NormativeTaxonomyQueryService {
+
+    private final NormativeTaxonomyVersionRepository versionRepository;
+    private final NormativeTaxonomyCategoryRepository categoryRepository;
+    private final NormativeTaxonomyEntryRepository entryRepository;
+
+    public NormativeTaxonomyQueryService(
+            NormativeTaxonomyVersionRepository versionRepository,
+            NormativeTaxonomyCategoryRepository categoryRepository,
+            NormativeTaxonomyEntryRepository entryRepository) {
+
+        this.versionRepository = versionRepository;
+        this.categoryRepository = categoryRepository;
+        this.entryRepository = entryRepository;
+    }
+
+    public List<NormativeTaxonomySummaryResponse> findAll() {
+
+        return versionRepository.findAll()
+                .stream()
+                .map(version -> new NormativeTaxonomySummaryResponse(
+                        version.getTaxonomyId(),
+                        version.getTitle(),
+                        version.getSourceDocument(),
+                        version.getEffectiveDate(),
+                        version.getAcquiredAt()
+                ))
+                .toList();
+    }
+
+    public NormativeTaxonomyDetailResponse findByTaxonomyId(String taxonomyId) {
+
+        NormativeTaxonomyVersion version = versionRepository
+                .findByTaxonomyId(taxonomyId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Tassonomia non trovata: " + taxonomyId
+                ));
+
+        List<NormativeTaxonomyCategory> categories =
+                categoryRepository.findByTaxonomyVersion_IdOrderBySortOrder(
+                        version.getId()
+                );
+
+        List<CategoryResponse> categoryResponses = categories.stream()
+                .map(category -> {
+
+                    List<NormativeTaxonomyEntry> entries =
+                            entryRepository.findByCategory_IdOrderBySortOrder(
+                                    category.getId()
+                            );
+
+                    List<EntryResponse> entryResponses = entries.stream()
+                            .map(entry -> new EntryResponse(
+                                    entry.getEntryCode(),
+                                    entry.getDescription(),
+                                    entry.getSortOrder()
+                            ))
+                            .toList();
+
+                    return new CategoryResponse(
+                            category.getCategoryCode(),
+                            category.getName(),
+                            category.getSortOrder(),
+                            entryResponses
+                    );
+                })
+                .toList();
+
+        int entriesCount = categoryResponses.stream()
+                .mapToInt(category -> category.entries().size())
+                .sum();
+
+        return new NormativeTaxonomyDetailResponse(
+                version.getTaxonomyId(),
+                version.getTitle(),
+                version.getSourceDocument(),
+                version.getPublication(),
+                version.getEffectiveDate(),
+                version.getAnnex(),
+                version.getSourceUrl(),
+                version.getAcquiredAt(),
+                categoryResponses.size(),
+                entriesCount,
+                categoryResponses
+        );
+    }
+
+    public List<CategoryResponse> findCategories(String taxonomyId) {
+        return findByTaxonomyId(taxonomyId).categories();
+    }
+
+    public TaxonomyCountsResponse getCounts(String taxonomyId) {
+
+        NormativeTaxonomyDetailResponse taxonomy =
+                findByTaxonomyId(taxonomyId);
+
+        return new TaxonomyCountsResponse(
+                taxonomy.taxonomyId(),
+                taxonomy.categoriesCount(),
+                taxonomy.entriesCount()
+        );
+    }
+
+    public record TaxonomyCountsResponse(
+            String taxonomyId,
+            int categoriesCount,
+            int entriesCount
+    ) {}
+}
