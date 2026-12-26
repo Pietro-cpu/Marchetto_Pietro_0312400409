@@ -2,7 +2,7 @@
 
 > Generato dai metadati del database dopo l'applicazione delle migrazioni Flyway
 > (`SchemaDocumentationTest`): non modificare a mano. Le descrizioni provengono
-> dai commenti SQL delle migrazioni `V4__comments.sql` e `V5__soglie_percentuali.sql`.
+> dai commenti SQL delle migrazioni `V4__comments.sql`, `V5__soglie_percentuali.sql` e `V6__laboratorio_analisi.sql`.
 
 Tabelle: 13
 
@@ -141,7 +141,7 @@ Criteri di significatività per servizio critico: condizione di attivazione del 
 | Colonna | Tipo | Null | Chiave | Descrizione |
 |---|---|:-:|---|---|
 | `id` | uuid | no | PK | Identificativo della regola |
-| `affected_service` | varchar(255) | no |  | Servizio critico a cui si applica la regola (CUP, SISTEMI_CLINICI, IAM) |
+| `affected_service` | varchar(255) | no |  | Servizio critico a cui si applica la regola (CUP, SISTEMI_CLINICI, LABORATORIO) |
 | `outage_threshold_minutes` | integer | no |  | Durata minima dell'interruzione (minuti); vale insieme alla soglia percentuale sugli utenti |
 | `confidentiality_breach_significant` | boolean | no |  | Se vero, una perdita di riservatezza confermata rende l'incidente significativo indipendentemente da durata e utenti |
 | `active` | boolean | no |  | Regola in vigore; se falsa la valutazione viene rifiutata |

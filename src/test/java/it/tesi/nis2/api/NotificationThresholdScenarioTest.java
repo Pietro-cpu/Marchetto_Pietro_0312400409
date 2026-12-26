@@ -23,7 +23,7 @@ import it.tesi.nis2.entity.AffectedService;
  *   servizio         durata (min)  bacino  % utenti  utenti minimi  riservatezza  integrità
  *   CUP                  120        8.000     20%        1.600          sì           sì
  *   SISTEMI_CLINICI       30        3.000     10%          300          sì           sì
- *   IAM                   60        9.000     25%        2.250          sì           sì
+ *   LABORATORIO           60        2.500     15%          375          sì           sì
  *
  *   significativo ⇔ (durata ≥ soglia ∧ %utenti ≥ soglia) ∨ riservatezza ∨ integrità
  * </pre>
@@ -44,7 +44,7 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
         Map<String, int[]> declared = Map.of(
             "CUP", new int[] {120, 8000, 20, 1600},
             "SISTEMI_CLINICI", new int[] {30, 3000, 10, 300},
-            "IAM", new int[] {60, 9000, 25, 2250});
+            "LABORATORIO", new int[] {60, 2500, 15, 375});
 
         assertThat(rules.size()).isEqualTo(declared.size());
 
@@ -113,9 +113,9 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
         "SISTEMI_CLINICI,   29,     300,    false",
         "SISTEMI_CLINICI,   30,     299,    false",
         "SISTEMI_CLINICI,   0,      3000,   false",
-        "IAM,               60,     2250,   true",
-        "IAM,               59,     2250,   false",
-        "IAM,               60,     2249,   false",
+        "LABORATORIO,       60,     375,    true",
+        "LABORATORIO,       59,     375,    false",
+        "LABORATORIO,       60,     374,    false",
     })
     @DisplayName("Confini di soglia per ciascun servizio critico (durata E percentuale utenti)")
     void thresholdBoundariesForEachService(
@@ -130,7 +130,7 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
     }
 
     @ParameterizedTest(name = "{0}: perdita di riservatezza sotto soglia -> significativo")
-    @CsvSource({"CUP", "SISTEMI_CLINICI", "IAM"})
+    @CsvSource({"CUP", "SISTEMI_CLINICI", "LABORATORIO"})
     @DisplayName("Criterio indipendente: perdita di riservatezza confermata")
     void confidentialityBreachCriterion(AffectedService service) throws Exception {
 
@@ -140,7 +140,7 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
     }
 
     @ParameterizedTest(name = "{0}: perdita di integrità sotto soglia -> significativo")
-    @CsvSource({"CUP", "SISTEMI_CLINICI", "IAM"})
+    @CsvSource({"CUP", "SISTEMI_CLINICI", "LABORATORIO"})
     @DisplayName("Criterio indipendente: perdita di integrità confermata")
     void integrityBreachCriterion(AffectedService service) throws Exception {
 

@@ -38,13 +38,13 @@ const INCIDENT_STATUS = {
 const SERVICE_LABELS = {
     CUP: "CUP - prenotazioni",
     SISTEMI_CLINICI: "Sistemi clinici (CCE)",
-    IAM: "IAM - identità e accessi"
+    LABORATORIO: "Laboratorio analisi (LIS)"
 };
 
 const SERVICE_BASE = {
     CUP: "utenti medi giornalieri del servizio",
     SISTEMI_CLINICI: "operatori sanitari abilitati",
-    IAM: "account attivi del personale"
+    LABORATORIO: "pazienti con esami in corso in un giorno medio"
 };
 
 const SOURCE_LABELS = {
@@ -1231,7 +1231,7 @@ function renderSignificanceRules(rules) {
         return;
     }
 
-    const order = ["CUP", "SISTEMI_CLINICI", "IAM"];
+    const order = ["CUP", "SISTEMI_CLINICI", "LABORATORIO"];
     rules.sort((a, b) => order.indexOf(a.affectedService) - order.indexOf(b.affectedService));
 
     rulesContainer.innerHTML = rules.map(rule => {

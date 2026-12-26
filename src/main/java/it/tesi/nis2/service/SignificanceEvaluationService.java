@@ -16,7 +16,7 @@ import it.tesi.nis2.repository.SignificanceRuleRepository;
 
 /**
  * Applica i criteri di significatività dichiarati per il contesto
- * organizzativo (struttura sanitaria: CUP, sistemi clinici, IAM).
+ * organizzativo (struttura sanitaria: CUP, sistemi clinici, laboratorio analisi).
  *
  * <p>Regola (sezione 4.1 della relazione), per il servizio coinvolto S con
  * regola R(S) attiva:

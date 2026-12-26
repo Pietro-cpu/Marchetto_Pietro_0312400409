@@ -194,7 +194,7 @@ class SchemaDocumentationTest extends ApiTestSupport {
         md.append("# Data dictionary\n\n");
         md.append("> Generato dai metadati del database dopo l'applicazione delle migrazioni Flyway\n");
         md.append("> (`SchemaDocumentationTest`): non modificare a mano. Le descrizioni provengono\n");
-        md.append("> dai commenti SQL delle migrazioni `V4__comments.sql` e `V5__soglie_percentuali.sql`.\n\n");
+        md.append("> dai commenti SQL delle migrazioni `V4__comments.sql`, `V5__soglie_percentuali.sql` e `V6__laboratorio_analisi.sql`.\n\n");
         md.append("Tabelle: ").append(tables.size()).append("\n\n");
 
         for (Table table : tables.values()) {

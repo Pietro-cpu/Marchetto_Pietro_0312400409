@@ -23,12 +23,21 @@ soglie sono ipotetici e non vengono attribuiti all'ente reale.
 |---|---|---|---|
 | `CUP` | Centro Unico di Prenotazione | anagrafiche, prenotazioni di prestazioni sanitarie | ritardi nell'accesso alle prestazioni; esistono canali alternativi (sportello, telefono) |
 | `SISTEMI_CLINICI` | Cartella clinica elettronica (CCE) e applicativi clinico-diagnostici | dati sanitari (art. 9 GDPR) | impatto diretto sulla continuità di cura; ricorso a procedure cartacee |
-| `IAM` | Gestione delle identità e degli accessi del personale | credenziali, profili di autorizzazione | blocco degli accessi agli altri servizi; una compromissione abilita movimenti laterali |
+| `LABORATORIO` | Laboratorio analisi: sistema informativo di laboratorio (LIS) per richieste, campioni e referti | dati sanitari (risultati degli esami) | blocco delle urgenze del pronto soccorso e dei prelievi programmati; un risultato alterato è un rischio diretto per il paziente |
 
-Nel caso ULSS 6 i comunicati citano esplicitamente criticità su CUP, cartelle
-cliniche informatizzate, laboratorio e radiologie. L'IAM è inserito come
-componente infrastrutturale da cui dipendono gli altri due servizi, non perché sia
-stato documentato come bersaglio dell'attacco.
+Nel caso ULSS 6 i comunicati ufficiali citano esplicitamente criticità su CUP,
+cartelle cliniche informatizzate e laboratorio analisi (5/12/2021: «problemi
+persistono [...] il Cup, le Radiologie, il Laboratorio Analisi, i Punti prelievi»;
+6/12/2021: il blocco «ha compromesso temporaneamente le attività del laboratorio
+analisi»). I tre servizi coprono tre aree distinte: amministrativa (CUP), clinica
+(CCE) e diagnostica (LIS).
+
+**Servizio escluso: gestione delle identità e degli accessi (IAM).** In una prima
+versione il terzo servizio era l'IAM del personale. È stato sostituito perché
+parte dei servizi di identità in sanità è gestita a livello regionale (es.
+autenticazione e Fascicolo Sanitario Elettronico), quindi non è un servizio
+erogato direttamente dall'azienda, e perché il caso reale non ne documenta il
+coinvolgimento. ✍️ Verificare e motivare in relazione.
 
 ## Criteri come regole implementabili
 
@@ -54,14 +63,14 @@ significativo(i) ⇔ ( durata(i) ≥ R(S).sogliaDurata
 |---|---:|---:|---:|---:|:-:|:-:|
 | `CUP` | ≥ 120 | 8.000 | ≥ 20% | 1.600 | sì | sì |
 | `SISTEMI_CLINICI` | ≥ 30 | 3.000 | ≥ 10% | 300 | sì | sì |
-| `IAM` | ≥ 60 | 9.000 | ≥ 25% | 2.250 | sì | sì |
+| `LABORATORIO` | ≥ 60 | 2.500 | ≥ 15% | 375 | sì | sì |
 
 Il **bacino di utenti** è la base della percentuale: per il CUP gli utenti medi
-giornalieri del servizio, per la CCE gli operatori sanitari abilitati, per l'IAM gli
-account attivi del personale. ✍️ Valori ipotetici da motivare.
+giornalieri del servizio, per la CCE gli operatori sanitari abilitati, per il laboratorio i
+pazienti con esami in corso in un giorno medio. ✍️ Valori ipotetici da motivare.
 
 Implementazione: `SignificanceEvaluationService.apply()`; valori in
-`V5__soglie_percentuali.sql`; modificabili a runtime dall'interfaccia (sezione
+`V5__soglie_percentuali.sql` e `V6__laboratorio_analisi.sql`; modificabili a runtime dall'interfaccia (sezione
 "Soglie") o da `PUT /api/significance-rules/{servizio}`.
 
 L'esito positivo è **condizione necessaria** per creare i documenti di adempimento:
@@ -90,13 +99,16 @@ qualificazione normativa.
   significativa. ✍️
 - **Sistemi clinici (CCE) - 30 minuti e 10% degli operatori.** L'indisponibilità
   incide sulla continuità assistenziale: soglie più basse. ✍️
-- **IAM - 60 minuti e 25% degli account.** Servizio abilitante: il suo fermo blocca
-  gli altri servizi; la percentuale più alta esclude i problemi localizzati
-  (singolo presidio). ✍️
-- **Perdita di riservatezza.** Riguarda dati sanitari (CUP, CCE) o credenziali (IAM):
+- **Laboratorio analisi - 60 minuti e 15% dei pazienti con esami in corso.** I
+  campioni prelevati si conservano per un tempo limitato e gli esami urgenti del
+  pronto soccorso possono essere dirottati verso altre strutture (nel caso reale
+  verso l'Azienda ospedaliera): un'interruzione oltre l'ora mette a rischio
+  campioni e tempi di refertazione. ✍️
+- **Perdita di riservatezza.** Riguarda dati sanitari in tutti e tre i servizi:
   significativa indipendentemente da durata e utenti (fattispecie IS-1). ✍️
 - **Perdita di integrità.** Alterazione non autorizzata di dati clinici, di
-  prenotazione o di profili di autorizzazione con impatto verso l'esterno: significativa
+  prenotazione o di risultati di laboratorio con impatto verso l'esterno (un referto
+  alterato può portare a una diagnosi o terapia errata): significativa
   indipendentemente da durata e utenti (fattispecie IS-2). ✍️
 
 ## Verifica dei confini
