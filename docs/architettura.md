@@ -21,7 +21,7 @@ flowchart TB
     end
 
     subgraph Dati
-        DB[("PostgreSQL<br/>schema Flyway V1-V6<br/>trigger di immutabilità")]
+        DB[("PostgreSQL<br/>schema Flyway V1-V8<br/>trigger di immutabilità")]
         F["taxonomies/**/*.json<br/>file dati delle tassonomie"]
     end
 

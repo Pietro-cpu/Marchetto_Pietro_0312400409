@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 
+import it.tesi.nis2.dto.IncidentChangeResponse;
 import it.tesi.nis2.dto.IncidentRequest;
 import it.tesi.nis2.dto.IncidentResponse;
 import it.tesi.nis2.dto.IncidentAuditResponse;
@@ -34,6 +35,12 @@ public class IncidentController {
             @Valid @RequestBody IncidentRequest request) {
 
         return service.update(id, request);
+    }
+
+    // Storico delle modifiche ai dati dell'incidente
+    @GetMapping("/{id}/changes")
+    public List<IncidentChangeResponse> changes(@PathVariable UUID id) {
+        return service.changes(id);
     }
 
     // Traccia completa: documenti, versioni con hash, riclassificazioni

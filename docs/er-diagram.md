@@ -15,6 +15,7 @@ erDiagram
     %% --- Incidenti e notifiche ---
     incidents ||--o| incident_classifications : "classificazione corrente"
     incidents ||--o{ incident_reclassifications : "storico"
+    incidents ||--o{ incident_changes : "modifiche ai dati"
     incidents ||--o{ obligation_documents : "adempimenti (max 1 per tipo)"
     obligation_documents ||--o{ obligation_document_versions : "versioni"
     obligation_documents |o--o| obligation_document_versions : "finalized_version_id / transmitted_version_id"
@@ -83,6 +84,17 @@ erDiagram
         boolean after_notification_transmitted
         uuid notification_version_id FK
         uuid final_report_version_id FK
+    }
+
+    incident_changes {
+        uuid id PK
+        uuid incident_id FK
+        timestamptz changed_at
+        varchar field_name
+        varchar old_value
+        varchar new_value
+        varchar reason
+        boolean after_transmission
     }
 
     obligation_documents {

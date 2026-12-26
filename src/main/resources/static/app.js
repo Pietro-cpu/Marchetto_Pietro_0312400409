@@ -58,6 +58,7 @@ const VIEW_TITLES = {
     incidenti: ["Incidenti", "Tutti gli incidenti registrati"],
     incidente: ["Dettaglio incidente", "Valutazione, classificazione e adempimenti"],
     nuovo: ["Nuovo incidente", "Registra un evento e valutane la significatività"],
+    modifica: ["Modifica incidente", "Correggi o aggiorna i dati: ogni modifica resta nello storico"],
     soglie: ["Soglie di significatività", "Criteri che attivano il flusso di notifica, per servizio critico"],
     tassonomie: ["Tassonomie ACN", "Versioni caricate, data di acquisizione e conteggi"],
     matrice: ["Matrice dei campi", "Campi obbligatori e facoltativi per ciascun adempimento"]
@@ -73,7 +74,8 @@ const state = {
     evaluations: {},       // ultimo esito di valutazione per incidente (dettaglio dei criteri)
     filter: "ALL",
     search: "",
-    detail: null           // { id, tab, sub, docId, violations }
+    detail: null,          // { id, tab, sub, docId, violations }
+    editing: null          // { id, transmitted } durante la modifica di un incidente
 };
 
 let taxonomiesCache = null;
@@ -216,10 +218,13 @@ async function route() {
     const { view, id, tab } = parseHash();
     const name = VIEW_TITLES[view] ? view : "dashboard";
 
-    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+    // La modifica riusa il modulo di registrazione
+    const section = name === "modifica" ? "nuovo" : name;
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + section));
     document.querySelectorAll(".sidebar nav a").forEach(a => {
         const target = a.dataset.view;
-        a.classList.toggle("active", target === name || (name === "incidente" && target === "incidenti"));
+        a.classList.toggle("active", target === name
+            || ((name === "incidente" || name === "modifica") && target === "incidenti"));
     });
 
     const [title, subtitle] = VIEW_TITLES[name];
@@ -239,6 +244,7 @@ async function route() {
             await renderDetail();
             break;
         case "nuovo": prepareIncidentForm(); break;
+        case "modifica": await prepareEditForm(id); break;
         case "soglie": await loadSignificanceRules(); break;
         case "tassonomie": await loadTaxonomyView(); break;
         case "matrice": await loadMatrix(); break;
@@ -395,12 +401,18 @@ function toLocalInput(date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-async function prepareIncidentForm() {
+/** Modalità del modulo: null = registrazione, altrimenti l'incidente in modifica. */
+function setFormMode(editing) {
+    state.editing = editing;
+    $("editNotice").hidden = !editing;
+    $("changeReasonCard").hidden = !editing;
+    $("awareAt").disabled = false;
+    $("awareAtHint").textContent = "Da qui decorrono i termini di 24 e 72 ore.";
+    $("incidentFormSubmit").textContent = editing ? "Salva modifiche" : "Registra incidente";
+    $("incidentFormCancel").setAttribute("href", editing ? `#incidente/${editing.id}/documents` : "#incidenti");
+}
 
-    const now = new Date();
-    if (!$("detectedAt").value) $("detectedAt").value = toLocalInput(now);
-    if (!$("awareAt").value) $("awareAt").value = toLocalInput(now);
-
+async function loadRulesOnce() {
     if (Object.keys(state.rules).length === 0) {
         try {
             (await api("GET", "/api/significance-rules")).forEach(r => { state.rules[r.affectedService] = r; });
@@ -408,6 +420,87 @@ async function prepareIncidentForm() {
             // l'anteprima delle soglie è solo informativa
         }
     }
+}
+
+async function prepareIncidentForm() {
+
+    if (state.editing) {
+        $("incidentForm").reset();
+        setFormMode(null);
+    }
+    clearInvalid($("incidentForm"));
+
+    const now = new Date();
+    if (!$("detectedAt").value) $("detectedAt").value = toLocalInput(now);
+    if (!$("awareAt").value) $("awareAt").value = toLocalInput(now);
+
+    await loadRulesOnce();
+    updateThresholdPreview();
+}
+
+/** Precompila il modulo con i dati dell'incidente. Le regole le applica il server. */
+async function prepareEditForm(id) {
+
+    const form = $("incidentForm");
+    form.reset();
+    clearInvalid(form);
+
+    let incident, documents;
+    try {
+        [incident, documents] = await Promise.all([
+            api("GET", `/api/incidents/${id}`),
+            api("GET", `/api/incidents/${id}/obligation-documents`)
+        ]);
+    } catch (error) {
+        showError(error);
+        location.hash = "#incidenti";
+        return;
+    }
+
+    if (incident.status === "CLOSED") {
+        toast("L'incidente è chiuso: i dati non sono più modificabili.", "error");
+        location.hash = `#incidente/${id}/documents`;
+        return;
+    }
+
+    const transmitted = documents.filter(d => d.status === "TRANSMITTED");
+    setFormMode({ id, transmitted: transmitted.length > 0,
+        original: { detectedAt: incident.detectedAt, awareAt: incident.awareAt } });
+
+    $("viewTitle").textContent = "Modifica: " + incident.title;
+    $("title").value = incident.title;
+    $("description").value = incident.description;
+    form.querySelector(`input[name=affectedService][value="${incident.affectedService}"]`).checked = true;
+    $("detectedAt").value = toLocalInput(new Date(incident.detectedAt));
+    $("awareAt").value = toLocalInput(new Date(incident.awareAt));
+    $("outageMinutes").value = incident.outageMinutes;
+    $("affectedUsers").value = incident.affectedUsers;
+    const bool = v => v === null || v === undefined ? "" : String(v);
+    $("confidentialityImpact").value = bool(incident.confidentialityImpact);
+    $("integrityImpact").value = bool(incident.integrityImpact);
+    $("availabilityImpact").value = bool(incident.availabilityImpact);
+
+    const notice = $("editNotice");
+    if (transmitted.length > 0) {
+        const names = transmitted.map(d => OBLIGATION_LABELS[d.obligationType].toLowerCase()).join(", ");
+        notice.className = "alert warn";
+        notice.innerHTML = `<strong>Documenti già trasmessi al CSIRT Italia: ${escapeHtml(names)}.</strong>
+            I documenti trasmessi restano immutati con i dati del momento della trasmissione; le modifiche
+            confluiranno nei prossimi adempimenti. La motivazione è obbligatoria e la presa di conoscenza
+            non è più modificabile, perché su di essa sono stati calcolati i termini.`;
+        $("awareAt").disabled = true;
+        $("awareAtHint").textContent = "Bloccata: è già stato trasmesso almeno un documento.";
+        $("changeReasonLabel").textContent = "Motivazione (obbligatoria)";
+    } else {
+        notice.className = "alert info";
+        notice.innerHTML = `Nessun documento è stato ancora trasmesso: puoi correggere liberamente i dati.
+            Ogni campo cambiato viene registrato nello storico con il valore precedente.
+            Se cambi durata, utenti, servizio o impatti, la significatività andrà rivalutata;
+            se cambi la presa di conoscenza, i termini di 24 e 72 ore vengono ricalcolati.`;
+        $("changeReasonLabel").textContent = "Motivazione (facoltativa)";
+    }
+
+    await loadRulesOnce();
     updateThresholdPreview();
 }
 
@@ -440,6 +533,19 @@ function updateThresholdPreview() {
 
 $("servicePicker").addEventListener("change", updateThresholdPreview);
 $("affectedUsers").addEventListener("input", updateThresholdPreview);
+
+/**
+ * Il campo data dell'interfaccia ha la precisione del minuto: se in modifica il
+ * valore non è stato toccato, si rimanda l'istante originale (con i secondi),
+ * così non risulta una modifica che l'utente non ha fatto.
+ */
+function dateValue(id, editing) {
+    const original = editing?.original?.[id];
+    if (original && $(id).value === toLocalInput(new Date(original))) {
+        return original;
+    }
+    return new Date($(id).value).toISOString();
+}
 
 function optionalBoolean(id) {
     const value = $(id).value;
@@ -476,20 +582,50 @@ $("incidentForm").addEventListener("submit", async event => {
         markInvalid($("servicePicker"), "Seleziona il servizio coinvolto");
         valid = false;
     }
+    const editing = state.editing;
+    if (editing?.transmitted && $("changeReason").value.trim() === "") {
+        markInvalid($("changeReason"), "Motivazione obbligatoria: un documento è già stato trasmesso");
+        valid = false;
+    }
     if (!valid) return;
 
     const incident = {
         title: $("title").value.trim(),
         description: $("description").value.trim(),
         affectedService: service.value,
-        detectedAt: new Date($("detectedAt").value).toISOString(),
-        awareAt: new Date($("awareAt").value).toISOString(),
+        detectedAt: dateValue("detectedAt", editing),
+        awareAt: dateValue("awareAt", editing),
         outageMinutes: Number($("outageMinutes").value),
         affectedUsers: Number($("affectedUsers").value),
         confidentialityImpact: optionalBoolean("confidentialityImpact"),
         integrityImpact: optionalBoolean("integrityImpact"),
         availabilityImpact: optionalBoolean("availabilityImpact")
     };
+
+    if (editing) {
+        incident.changeReason = $("changeReason").value.trim() || null;
+        try {
+            const before = await api("GET", `/api/incidents/${editing.id}/changes`);
+            const updated = await api("PUT", `/api/incidents/${editing.id}`, incident);
+            const after = await api("GET", `/api/incidents/${editing.id}/changes`);
+            const count = after.length - before.length;
+            delete state.evaluations[editing.id];
+            toast(count === 0 ? "Nessun dato cambiato."
+                : `Modifica salvata: ${count} ${count === 1 ? "campo aggiornato" : "campi aggiornati"}.`
+                  + (updated.significant === null ? " Rivaluta la significatività." : ""),
+                count === 0 ? "info" : "success");
+            form.reset();
+            setFormMode(null);
+            openIncident(editing.id, count === 0 ? "documents" : "audit");
+        } catch (error) {
+            const errors = error.problem?.errors || {};
+            Object.entries(errors).forEach(([key, message]) => {
+                if ($(key)) markInvalid($(key), message);
+            });
+            showError(error);
+        }
+        return;
+    }
 
     try {
         const created = await api("POST", "/api/incidents", incident);
@@ -587,6 +723,7 @@ function renderDetailHead(incident, documents, classification) {
                     <p>${escapeHtml(incident.description)}</p>
                 </div>
                 <div class="detail-actions">
+                    ${canEvaluate ? `<a class="btn ghost" href="#modifica/${escapeHtml(incident.id)}">Modifica dati</a>` : ""}
                     ${canEvaluate ? `<button type="button" class="ghost" data-action="evaluate">
                         ${incident.significant === null ? "Valuta significatività" : "Rivaluta"}</button>` : ""}
                     ${canActivate ? `<button type="button" data-action="activate">Attiva flusso di notifica</button>` : ""}
@@ -1170,9 +1307,50 @@ async function renderClassificationPanel(incidentId, closed = false) {
 // Traccia
 // ---------------------------------------------------------------------
 
+const FIELD_LABELS = {
+    title: "Titolo", description: "Descrizione", affectedService: "Servizio",
+    detectedAt: "Rilevamento", awareAt: "Presa di conoscenza", outageMinutes: "Interruzione (min)",
+    affectedUsers: "Utenti impattati", confidentialityImpact: "Riservatezza",
+    integrityImpact: "Integrità", availabilityImpact: "Disponibilità"
+};
+
+function changeValue(field, value) {
+    if (value === null || value === undefined) return `<span class="hint">non valutato</span>`;
+    if (field === "detectedAt" || field === "awareAt") return formatDate(value);
+    if (field === "affectedService") return escapeHtml(serviceLabel(value));
+    if (value === "true") return "sì";
+    if (value === "false") return "no";
+    return escapeHtml(value.length > 120 ? value.slice(0, 120) + "…" : value);
+}
+
+function renderChanges(changes) {
+    if (changes.length === 0) {
+        return `<p class="empty">Nessuna modifica ai dati dopo la registrazione.</p>`;
+    }
+    const rows = changes.slice().reverse().map(c => `
+        <tr>
+            <td>${formatDate(c.changedAt)}</td>
+            <td><strong>${escapeHtml(FIELD_LABELS[c.field] || c.field)}</strong></td>
+            <td class="old-value">${changeValue(c.field, c.oldValue)}</td>
+            <td>${changeValue(c.field, c.newValue)}</td>
+            <td>${c.reason ? escapeHtml(c.reason) : "—"}</td>
+            <td>${c.afterTransmission ? badge("dopo la trasmissione", "warn") : badge("prima della trasmissione")}</td>
+        </tr>`).join("");
+    return `
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Quando</th><th>Campo</th><th>Prima</th><th>Dopo</th><th>Motivazione</th><th>Fase</th></tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        </div>`;
+}
+
 async function renderAudit(incidentId) {
 
-    const trail = await api("GET", `/api/incidents/${incidentId}/audit-trail`);
+    const [trail, changes] = await Promise.all([
+        api("GET", `/api/incidents/${incidentId}/audit-trail`),
+        api("GET", `/api/incidents/${incidentId}/changes`)
+    ]);
 
     const rows = trail.documents.flatMap(d => d.versions.map(v => `
         <tr>
@@ -1201,7 +1379,10 @@ async function renderAudit(incidentId) {
                 <th>Classif.</th><th>Creata</th><th>Integrità</th></tr></thead>
             <tbody>${rows || "<tr><td colspan='7' class='empty'>Nessun documento.</td></tr>"}</tbody>
         </table>
-        </div>`;
+        </div>
+        <h3 class="section-title">Modifiche ai dati dell'incidente</h3>
+        <p class="hint">Storico append-only: per ogni campo cambiato, valore precedente, nuovo valore e motivazione.</p>
+        ${renderChanges(changes)}`;
 }
 
 // ---------------------------------------------------------------------

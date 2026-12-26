@@ -2,9 +2,24 @@
 
 > Generato dai metadati del database dopo l'applicazione delle migrazioni Flyway
 > (`SchemaDocumentationTest`): non modificare a mano. Le descrizioni provengono
-> dai commenti SQL delle migrazioni `V4__comments.sql`, `V5__soglie_percentuali.sql` e `V6__laboratorio_analisi.sql`.
+> dai commenti SQL delle migrazioni `V4__comments.sql`, `V5__soglie_percentuali.sql`, `V6__laboratorio_analisi.sql` e `V7__incident_changes.sql`.
 
-Tabelle: 13
+Tabelle: 14
+
+## `incident_changes`
+
+Storico append-only delle modifiche ai dati della scheda incidente
+
+| Colonna | Tipo | Null | Chiave | Descrizione |
+|---|---|:-:|---|---|
+| `id` | uuid | no | PK | Identificativo della modifica |
+| `incident_id` | uuid | no | FK → incidents | Incidente modificato |
+| `changed_at` | timestamptz | no |  | Momento della modifica |
+| `field_name` | varchar(60) | no |  | Campo della scheda modificato (nome della proprietà) |
+| `old_value` | varchar(3000) | sì |  | Valore prima della modifica (testo; vuoto se non valorizzato) |
+| `new_value` | varchar(3000) | sì |  | Valore dopo la modifica (testo; vuoto se non valorizzato) |
+| `reason` | varchar(2000) | sì |  | Motivazione della modifica; obbligatoria se almeno un documento è già stato trasmesso |
+| `after_transmission` | boolean | no |  | Vero se la modifica è avvenuta dopo la trasmissione di almeno un documento |
 
 ## `incident_classifications`
 

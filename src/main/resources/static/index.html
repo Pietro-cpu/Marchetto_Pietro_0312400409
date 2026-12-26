@@ -131,6 +131,7 @@
             <!-- NUOVO INCIDENTE -->
             <section class="view" id="view-nuovo">
                 <form id="incidentForm" class="form-layout" novalidate>
+                    <div id="editNotice" class="alert info" hidden></div>
                     <div class="card">
                         <div class="card-header"><h2>1. Dati generali</h2></div>
                         <div class="field">
@@ -172,7 +173,7 @@
                             <div class="field">
                                 <label for="awareAt">Presa di conoscenza (evidenza)</label>
                                 <input type="datetime-local" id="awareAt" required>
-                                <small class="hint">Da qui decorrono i termini di 24 e 72 ore.</small>
+                                <small class="hint" id="awareAtHint">Da qui decorrono i termini di 24 e 72 ore.</small>
                             </div>
                         </div>
                     </div>
@@ -220,9 +221,19 @@
                         </div>
                     </div>
 
+                    <div class="card" id="changeReasonCard" hidden>
+                        <div class="card-header"><h2>4. Motivazione della modifica</h2></div>
+                        <div class="field">
+                            <label for="changeReason" id="changeReasonLabel">Motivazione</label>
+                            <textarea id="changeReason" maxlength="2000" rows="3"
+                                      placeholder="Es. correzione di un errore di inserimento; conteggio utenti aggiornato dal SOC"></textarea>
+                            <small class="hint">Viene registrata nello storico delle modifiche insieme ai valori precedenti.</small>
+                        </div>
+                    </div>
+
                     <div class="form-actions">
-                        <a href="#incidenti" class="btn ghost">Annulla</a>
-                        <button type="submit" class="btn primary">Registra incidente</button>
+                        <a href="#incidenti" class="btn ghost" id="incidentFormCancel">Annulla</a>
+                        <button type="submit" class="btn primary" id="incidentFormSubmit">Registra incidente</button>
                     </div>
                 </form>
             </section>

@@ -775,3 +775,9 @@ table.matrix td.c, table.matrix th.c { text-align: center; }
     .main { margin-left: 0; }
     .card { box-shadow: none; }
 }
+
+/* Modifica incidente e storico */
+#editNotice { margin-bottom: 16px; }
+.section-title { margin: 28px 0 4px; font-size: 1rem; }
+td.old-value { color: var(--gray-500); text-decoration: line-through; text-decoration-color: var(--gray-400); }
+input:disabled { background: var(--gray-50); color: var(--gray-500); cursor: not-allowed; }

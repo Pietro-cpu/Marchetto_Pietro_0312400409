@@ -39,6 +39,11 @@ public record IncidentRequest(
 
     Boolean integrityImpact,
 
-    Boolean availabilityImpact
+    Boolean availabilityImpact,
+
+    // Solo per la modifica: motivazione registrata nello storico
+    // (obbligatoria se almeno un documento è già stato trasmesso)
+    @Size(max = 2000)
+    String changeReason
 
 ) {}
