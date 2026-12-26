@@ -862,6 +862,8 @@ async function renderTab(incident, documents) {
         if (detail.tab === "documents") {
             if (detail.sub === "form") {
                 content.innerHTML = await renderDocumentForm(detail.docId, detail.violations);
+                await fillEntrySelects(content);
+                restoreUnsavedFields(content);
             } else if (detail.sub === "versions") {
                 content.innerHTML = await renderVersions(detail.docId);
             } else {
@@ -971,6 +973,30 @@ $("incidentDetail").addEventListener("click", async event => {
     }
 });
 
+/** Valori scritti nel modulo del documento e non ancora salvati in bozza. */
+function captureUnsavedFields() {
+    const documentForm = $("tabContent").querySelector("form[data-form=document]");
+    if (!documentForm) return;
+    state.detail.unsaved = {};
+    for (const element of documentForm.elements) {
+        if (element.name && !element.readOnly && !element.disabled) {
+            state.detail.unsaved[element.name] = element.value;
+        }
+    }
+}
+
+function restoreUnsavedFields(container) {
+    const values = state.detail.unsaved;
+    state.detail.unsaved = null;
+    const documentForm = container.querySelector("form[data-form=document]");
+    if (!values || !documentForm) return;
+    for (const element of documentForm.elements) {
+        if (element.name in values && !element.readOnly && !element.disabled) {
+            element.value = values[element.name];
+        }
+    }
+}
+
 $("incidentDetail").addEventListener("submit", async event => {
 
     const form = event.target;
@@ -981,6 +1007,7 @@ $("incidentDetail").addEventListener("submit", async event => {
         switch (form.dataset.form) {
 
             case "classify":
+                captureUnsavedFields();
                 await api("POST", `/api/incidents/${incidentId}/classification`, {
                     taxonomyId: form.elements.taxonomyId.value,
                     entryCode: form.elements.entryCode.value
@@ -1146,6 +1173,35 @@ async function renderDocumentForm(documentId, violations) {
                        : `<p class="hint">Mancano: ${form.missingForFinalization.map(v => escapeHtml(v.label)).join(", ")}.</p>`}
                </div>`;
 
+    // Tassonomia e codice derivano dalla classificazione dell'incidente: se manca,
+    // la si assegna da qui con le tendine (stessa API della scheda Classificazione),
+    // così documento e incidente non possono divergere.
+    const taxonomyField = form.fields.find(f => f.key === "taxonomyId");
+    let classificationBlock = "";
+    if (form.editable && taxonomyField) {
+        if (!taxonomyField.value) {
+            const taxonomies = await loadTaxonomies();
+            classificationBlock = `
+                <form data-form="classify" class="quick-classify">
+                    <div class="quick-classify-head">
+                        <strong>Classificazione non ancora assegnata</strong>
+                        <span class="hint">Scegli tassonomia e voce: la classificazione viene assegnata
+                            all'incidente e i campi del documento si compilano da soli.</span>
+                    </div>
+                    <div class="quick-classify-fields">
+                        ${taxonomyFields(taxonomies, "NIS-ESSENZIALI-2025")}
+                    </div>
+                    <button type="submit">Assegna classificazione</button>
+                </form>`;
+        } else {
+            classificationBlock = `
+                <p class="hint quick-classify-note">Classificazione: ${badge(taxonomyField.value + " / "
+                    + (form.fields.find(f => f.key === "taxonomyEntryCode")?.value || ""), "violet")}
+                    Per cambiarla usa <a href="#incidente/${escapeHtml(state.detail.id)}/classification">Riclassifica</a>:
+                    la modifica resta tracciata con la motivazione.</p>`;
+        }
+    }
+
     const buttons = form.editable
         ? `<button type="submit" class="ghost">Salva bozza</button>
            <button type="button" data-action="save-and-finalize" data-document="${docId}">Salva e finalizza</button>`
@@ -1165,6 +1221,7 @@ async function renderDocumentForm(documentId, violations) {
         ${form.editable ? "" : `<div class="alert info">Documento ${escapeHtml(DOCUMENT_STATUS[form.status][0].toLowerCase())}:
             il contenuto è congelato e non è più modificabile.</div>`}
         ${summary}
+        ${classificationBlock}
         <form data-form="document" data-document="${docId}" novalidate>
             <div class="doc-fields">${fields}</div>
             ${buttons ? `<div class="sticky-actions">${buttons}</div>` : ""}
