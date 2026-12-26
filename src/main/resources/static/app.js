@@ -170,6 +170,41 @@ function describeError(error) {
     return html;
 }
 
+/**
+ * Scarica l'export di un documento senza lasciare la pagina: in caso di errore
+ * mostra il messaggio dell'API invece di aprire la risposta grezza in una scheda.
+ */
+async function exportDocument(documentId, format) {
+
+    const response = await fetch(`/api/obligation-documents/${documentId}/export?format=${format}`);
+
+    if (!response.ok) {
+        let problem = {};
+        try { problem = await response.json(); } catch (e) { /* risposta non JSON */ }
+        if (response.status === 404 && !problem.detail) {
+            problem.detail = "Nessuna versione da esportare: salva prima una bozza del documento.";
+        }
+        throw new ApiError(response.status, problem);
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const name = /filename="?([^";]+)"?/.exec(disposition)?.[1] || `documento.${format}`;
+
+    // Il PDF si apre in una nuova scheda; il JSON (o un PDF con popup bloccati) si scarica
+    const opened = format === "pdf" ? window.open(url, "_blank") : null;
+    if (!opened) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 function showError(error) {
     toast(describeError(error), "error");
 }
@@ -888,6 +923,10 @@ $("incidentDetail").addEventListener("click", async event => {
                 Object.assign(state.detail, { sub: "form", docId: documentId, violations: null });
                 break;
 
+            case "export":
+                await exportDocument(documentId, button.dataset.format);
+                return;
+
             case "open-versions":
                 Object.assign(state.detail, { sub: "versions", docId: documentId });
                 break;
@@ -1018,8 +1057,10 @@ function renderDocuments(incident, documents) {
                         data-action="transmit" data-document="${docId}">Registra trasmissione</button>` : ""}
                     <button type="button" class="small ghost" data-action="open-versions" data-document="${docId}"
                         ${d.latestVersionNumber > 0 ? "" : "disabled"}>Versioni</button>
-                    <a class="btn small ghost" href="/api/obligation-documents/${docId}/export?format=pdf" target="_blank">PDF</a>
-                    <a class="btn small ghost" href="/api/obligation-documents/${docId}/export?format=json" target="_blank">JSON</a>
+                    ${["pdf", "json"].map(format => `<button type="button" class="small ghost"
+                        data-action="export" data-document="${docId}" data-format="${format}"
+                        ${d.latestVersionNumber > 0 ? "" : `disabled title="Salva almeno una bozza per poter esportare il documento"`}>
+                        ${format.toUpperCase()}</button>`).join("")}
                 </div>
             </div>`;
     }).join("");

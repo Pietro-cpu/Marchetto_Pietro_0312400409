@@ -371,7 +371,7 @@ public class ObligationDocumentService {
 
         return versionRepository.findTopByDocument_IdOrderByVersionNumberDesc(documentId)
             .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Il documento non ha ancora versioni"
+                HttpStatus.NOT_FOUND, "Il documento non ha ancora versioni: salva almeno una bozza per poterlo esportare"
             ));
     }
 
