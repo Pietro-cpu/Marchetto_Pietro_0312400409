@@ -27,6 +27,7 @@ import it.tesi.nis2.entity.ObligationType;
 import it.tesi.nis2.repository.IncidentChangeRepository;
 import it.tesi.nis2.repository.IncidentRepository;
 import it.tesi.nis2.repository.ObligationDocumentRepository;
+import it.tesi.nis2.validation.IncidentFieldException;
 
 @Service
 public class IncidentService {
@@ -49,6 +50,8 @@ public class IncidentService {
     // Registrazione di un nuovo incidente
     @Transactional
     public IncidentResponse create(IncidentRequest request) {
+
+        checkTimeOrder(request);
 
         // Creazione dell'entità
         Incident incident = new Incident();
@@ -93,6 +96,8 @@ public class IncidentService {
                 "L'incidente è chiuso: i dati non sono più modificabili"
             );
         }
+
+        checkTimeOrder(request);
 
         Map<String, String[]> diff = diff(incident, request);
         if (diff.isEmpty()) {
@@ -141,6 +146,18 @@ public class IncidentService {
         }
 
         return IncidentResponse.fromEntity(incident);
+    }
+
+    /** La presa di conoscenza (evidenza) non può precedere il rilevamento dell'evento. */
+    private static void checkTimeOrder(IncidentRequest request) {
+        if (request.detectedAt() != null && request.awareAt() != null
+                && request.awareAt().isBefore(request.detectedAt())) {
+            throw new IncidentFieldException(
+                "La presa di conoscenza non può precedere il rilevamento",
+                Map.of(
+                    "awareAt", "non può precedere il rilevamento",
+                    "detectedAt", "deve precedere la presa di conoscenza"));
+        }
     }
 
     // Storico delle modifiche, dalla più vecchia alla più recente

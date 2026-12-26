@@ -635,6 +635,14 @@ $("incidentForm").addEventListener("submit", async event => {
         }
     }
 
+    // La presa di conoscenza non può precedere il rilevamento (lo verifica anche il server)
+    if ($("detectedAt").value && $("awareAt").value
+            && new Date($("awareAt").value) < new Date($("detectedAt").value)) {
+        markInvalid($("awareAt"), "Non può precedere il rilevamento");
+        markInvalid($("detectedAt"), "Deve precedere la presa di conoscenza");
+        valid = false;
+    }
+
     const editing = state.editing;
     if (editing?.transmitted && $("changeReason").value.trim() === "") {
         markInvalid($("changeReason"), "Motivazione obbligatoria: un documento è già stato trasmesso");

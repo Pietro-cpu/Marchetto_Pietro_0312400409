@@ -76,7 +76,7 @@ All'avvio vengono caricate automaticamente le tassonomie presenti in
 ./mvnw test
 ```
 
-66 test, nessuna dipendenza esterna. Producono anche:
+67 test, nessuna dipendenza esterna. Producono anche:
 
 - `target/scenario-traces/riclassificazione-tardiva.md`: traccia dello scenario
   con stato, identificativi di versione e hash dei documenti prima e dopo la

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 import it.tesi.nis2.service.NotificationFlowNotActivatedException;
+import it.tesi.nis2.validation.IncidentFieldException;
 import it.tesi.nis2.validation.ObligationValidationException;
 
 /**
@@ -64,6 +65,15 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST, "Richiesta non valida");
         problem.setProperty("errors", errors);
+        return problem;
+    }
+
+    @ExceptionHandler(IncidentFieldException.class)
+    public ProblemDetail handleIncidentFields(IncidentFieldException e) {
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        problem.setTitle("Bad Request");
+        problem.setProperty("errors", e.getErrors());
         return problem;
     }
 }

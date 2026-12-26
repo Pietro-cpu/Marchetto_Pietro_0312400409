@@ -98,6 +98,7 @@ class IncidentEditTest extends ApiTestSupport {
 
         OffsetDateTime newAware = OffsetDateTime.parse((String) body.get("awareAt")).minusHours(2);
         body.put("awareAt", newAware.toString());
+        body.put("detectedAt", newAware.minusMinutes(20).toString());
         putJson("/api/incidents/" + id, body, 200);
 
         JsonNode docs = get("/api/incidents/" + id + "/obligation-documents");
@@ -201,5 +202,27 @@ class IncidentEditTest extends ApiTestSupport {
         UUID id = createIncident(body);
         body.put("awareAt", future);
         putJson("/api/incidents/" + id, body, 400);
+    }
+
+    @Test
+    @DisplayName("La presa di conoscenza non può precedere il rilevamento")
+    void awarenessCannotPrecedeDetection() throws Exception {
+
+        Map<String, Object> body = incidentBody(AffectedService.CUP, 30, 100, false);
+        OffsetDateTime aware = OffsetDateTime.parse((String) body.get("awareAt"));
+        body.put("detectedAt", aware.plusMinutes(10).toString());
+
+        JsonNode problem = postJson("/api/incidents", body, 400);
+        assertThat(problem.path("errors").path("awareAt").asString()).isEqualTo("non può precedere il rilevamento");
+        assertThat(problem.path("errors").path("detectedAt").asString()).isEqualTo("deve precedere la presa di conoscenza");
+
+        // Stesso istante: ammesso
+        body.put("detectedAt", aware.toString());
+        UUID id = createIncident(body);
+
+        // In modifica: rilevamento spostato dopo la presa di conoscenza, rifiutato
+        body.put("detectedAt", aware.plusMinutes(1).toString());
+        putJson("/api/incidents/" + id, body, 400);
+        assertThat(get("/api/incidents/" + id + "/changes").size()).isZero();
     }
 }
