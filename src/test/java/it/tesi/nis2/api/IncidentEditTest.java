@@ -152,4 +152,31 @@ class IncidentEditTest extends ApiTestSupport {
             .flatMap(d -> d.path("versions").valueStream())
             .allMatch(v -> v.path("integrityVerified").asBoolean())).isTrue();
     }
+
+    @Test
+    @DisplayName("Utenti aggiornati fra le fasi: la pre-notifica trasmessa conserva il valore, la notifica usa il nuovo")
+    void affectedUsersEvolveAcrossPhases() throws Exception {
+
+        Map<String, Object> body = incidentBody(AffectedService.LABORATORIO, 90, 500, false);
+        UUID id = createIncident(body);
+        classify(id, "ICP-A-1");
+        Map<ObligationType, UUID> docs = activateFlow(id);
+        transmitPreNotification(docs.get(ObligationType.PRE_NOTIFICATION));
+
+        // L'infezione risulta più estesa: utenti da 500 a 1.200
+        body.put("affectedUsers", 1200);
+        body.put("changeReason", "L'analisi ha esteso l'infezione ad altri due presidi");
+        putJson("/api/incidents/" + id, body, 200);
+
+        JsonNode preVersion = get("/api/obligation-documents/" + docs.get(ObligationType.PRE_NOTIFICATION)
+            + "/versions").valueStream().filter(v -> v.path("finalized").asBoolean()).findFirst().orElseThrow();
+        assertThat(json.readTree(preVersion.path("content").asString())
+            .path("fields").path("affectedUsers").asInt()).isEqualTo(500);
+
+        JsonNode notificationForm = get("/api/obligation-documents/"
+            + docs.get(ObligationType.NOTIFICATION_72H) + "/form");
+        JsonNode users = notificationForm.path("fields").valueStream()
+            .filter(f -> f.path("key").asString().equals("affectedUsers")).findFirst().orElseThrow();
+        assertThat(users.path("value").asInt()).isEqualTo(1200);
+    }
 }

@@ -60,7 +60,7 @@ const VIEW_TITLES = {
     nuovo: ["Nuovo incidente", "Registra un evento e valutane la significatività"],
     modifica: ["Modifica incidente", "Correggi o aggiorna i dati: ogni modifica resta nello storico"],
     soglie: ["Soglie di significatività", "Criteri che attivano il flusso di notifica, per servizio critico"],
-    tassonomie: ["Tassonomie ACN", "Versioni caricate, data di acquisizione e conteggi"],
+    tassonomie: ["Tassonomie", "Tassonomia di classificazione e Tassonomia Cyber ACN: fonte, acquisizione, conteggi"],
     matrice: ["Matrice dei campi", "Campi obbligatori e facoltativi per ciascun adempimento"]
 };
 
@@ -861,7 +861,7 @@ async function renderTab(incident, documents) {
     try {
         if (detail.tab === "documents") {
             if (detail.sub === "form") {
-                content.innerHTML = await renderDocumentForm(detail.docId, detail.violations);
+                content.innerHTML = await renderDocumentForm(detail.docId, detail.violations, incident, documents);
                 await fillEntrySelects(content);
                 restoreUnsavedFields(content);
             } else if (detail.sub === "versions") {
@@ -1032,6 +1032,28 @@ $("incidentDetail").addEventListener("submit", async event => {
                 toast("Riclassificazione registrata. I documenti già trasmessi restano invariati.");
                 break;
 
+            case "impact-update": {
+                const users = Number(form.elements.impactUsers.value);
+                const outage = Number(form.elements.impactOutage.value);
+                const reason = form.elements.impactReason.value.trim();
+                const current = await api("GET", `/api/incidents/${incidentId}`);
+                if (current.affectedUsers === users && current.outageMinutes === outage) {
+                    toast("I dati di impatto non sono cambiati.", "info");
+                    return;
+                }
+                captureUnsavedFields();
+                const { id, status, significant, significanceEvaluatedAt, createdAt, ...data } = current;
+                await api("PUT", `/api/incidents/${incidentId}`, {
+                    ...data, affectedUsers: users, outageMinutes: outage, changeReason: reason || null
+                });
+                // I valori cambiati richiedono una nuova valutazione: la si esegue subito
+                const evaluation = await api("POST", `/api/incidents/${incidentId}/evaluate-significance`);
+                state.evaluations[incidentId] = evaluation;
+                toast(`Dati di impatto aggiornati (${formatNumber(users)} utenti, ${formatNumber(outage)} min).
+                    ${escapeHtml(evaluation.message)}`, evaluation.significant ? "success" : "info");
+                break;
+            }
+
             case "cyber-add":
                 await api("PUT", `/api/incidents/${incidentId}/cyber-tags`, {
                     entryIds: [...(state.detail.cyberTags || []), form.elements.cyberEntry.value]
@@ -1146,7 +1168,63 @@ function renderInput(field, editable) {
     }
 }
 
-async function renderDocumentForm(documentId, violations) {
+/**
+ * Dati di impatto aggiornabili in ogni fase: utenti impattati e durata cambiano
+ * man mano che si capisce l'estensione dell'incidente. L'aggiornamento modifica la
+ * scheda incidente (unica fonte, con storico e motivazione); ogni documento
+ * congela il valore del momento in cui viene finalizzato.
+ */
+async function renderImpactBlock(incident, documents, currentType) {
+
+    const transmitted = documents.filter(d => d.transmittedVersionId);
+    const rows = await Promise.all(OBLIGATION_ORDER
+        .map(type => transmitted.find(d => d.obligationType === type))
+        .filter(Boolean)
+        .map(async d => {
+            const versions = await api("GET", `/api/obligation-documents/${d.id}/versions`);
+            const version = versions.find(v => v.id === d.transmittedVersionId);
+            const fields = version ? (JSON.parse(version.content).fields || {}) : {};
+            return `<li><strong>${OBLIGATION_LABELS[d.obligationType]}</strong> trasmessa il ${formatDate(d.transmittedAt)}:
+                ${formatNumber(fields.affectedUsers)} utenti, ${formatNumber(fields.outageMinutes)} min</li>`;
+        }));
+
+    const needsReason = transmitted.length > 0;
+    const rule = state.rules[incident.affectedService];
+    const minimum = rule ? ` · soglia del servizio: ${formatNumber(rule.minimumAffectedUsers)} utenti
+        e ${rule.outageThresholdMinutes} min` : "";
+
+    return `
+        <form data-form="impact-update" class="impact-update">
+            <div class="impact-head">
+                <strong>Dati di impatto</strong>
+                <span class="hint">Aggiornali se l'incidente risulta più o meno esteso: il valore confluisce
+                    in questo documento (${escapeHtml(OBLIGATION_LABELS[currentType].toLowerCase())}) e nei successivi;
+                    i documenti già trasmessi restano invariati${minimum}.</span>
+            </div>
+            ${rows.length ? `<ul class="impact-history">${rows.join("")}</ul>` : ""}
+            <div class="impact-fields">
+                <div class="field">
+                    <label for="impactUsers">Utenti impattati</label>
+                    <input type="number" id="impactUsers" name="impactUsers" min="0" required
+                        value="${incident.affectedUsers}">
+                </div>
+                <div class="field">
+                    <label for="impactOutage">Durata dell'interruzione (minuti)</label>
+                    <input type="number" id="impactOutage" name="impactOutage" min="0" required
+                        value="${incident.outageMinutes}">
+                </div>
+                <div class="field wide">
+                    <label for="impactReason">Motivazione ${needsReason ? "(obbligatoria)" : "(facoltativa)"}</label>
+                    <input type="text" id="impactReason" name="impactReason" maxlength="2000"
+                        ${needsReason ? "required" : ""}
+                        placeholder="Es. l'analisi ha esteso l'infezione ad altri due presidi">
+                </div>
+                <button type="submit" class="ghost">Aggiorna dati di impatto</button>
+            </div>
+        </form>`;
+}
+
+async function renderDocumentForm(documentId, violations, incident, documents) {
 
     const form = await api("GET", `/api/obligation-documents/${documentId}/form`);
     const docId = escapeHtml(form.documentId);
@@ -1220,6 +1298,9 @@ async function renderDocumentForm(documentId, violations) {
         }
     }
 
+    const impactBlock = form.editable && incident && incident.status !== "CLOSED"
+        ? await renderImpactBlock(incident, documents || [], form.obligationType) : "";
+
     const buttons = form.editable
         ? `<button type="submit" class="ghost">Salva bozza</button>
            <button type="button" data-action="save-and-finalize" data-document="${docId}">Salva e finalizza</button>`
@@ -1240,6 +1321,7 @@ async function renderDocumentForm(documentId, violations) {
             il contenuto è congelato e non è più modificabile.</div>`}
         ${summary}
         ${classificationBlock}
+        ${impactBlock}
         <form data-form="document" data-document="${docId}" novalidate>
             <div class="doc-fields">${fields}</div>
             ${buttons ? `<div class="sticky-actions">${buttons}</div>` : ""}
@@ -1698,12 +1780,50 @@ rulesContainer.addEventListener("click", async event => {
 // Tassonomie
 // ---------------------------------------------------------------------
 
+/** Scheda della Tassonomia Cyber ACN (guida ACN v2.0, file JSON in formato MISP). */
+async function renderCyberTaxonomyCard() {
+
+    const catalog = await loadCyberCatalog();
+    const [version] = (await api("GET", "/api/taxonomy/versions"))
+        .filter(v => v.id === catalog.versionId);
+    const counts = await api("GET", `/api/taxonomy/versions/${catalog.versionId}/counts`);
+
+    const predicates = catalog.predicates.map(p => `
+        <li><details>
+            <summary><strong>${escapeHtml(p.label)}</strong> <span class="hint">${escapeHtml(p.value)} · ${p.entries.length}</span></summary>
+            <ul>${p.entries.map(e => `<li title="${escapeHtml(e.description || "")}">${escapeHtml(e.label)}
+                <code>${escapeHtml(e.value)}</code></li>`).join("")}</ul>
+        </details></li>`).join("");
+
+    return `
+        <div class="card taxonomy-card cyber">
+            ${badge("TC-ACN", "violet")} ${badge("caratterizzazione facoltativa", "info")}
+            <h3>Tassonomia Cyber dell'ACN</h3>
+            <dl>
+                <dt>Fonte</dt><dd>Guida operativa ACN, versione 2.0 (novembre 2025), TLP:CLEAR</dd>
+                <dt>File dati</dt><dd>JSON in formato MISP (namespace <code>${escapeHtml(catalog.namespace)}</code>,
+                    versione del file ${escapeHtml(catalog.sourceVersion ?? "—")})</dd>
+                <dt>Acquisita il</dt><dd><strong>${escapeHtml((version?.acquiredAt || "").substring(0, 10) || "—")}</strong></dd>
+                <dt>SHA-256 file</dt><dd><code title="${escapeHtml(counts.checksum || "")}">${escapeHtml((counts.checksum || "").substring(0, 16))}…</code></dd>
+            </dl>
+            <div class="counts">
+                <div class="count"><strong>${counts.predicatesCount}</strong><span>predicati</span></div>
+                <div class="count"><strong>${counts.entriesCount}</strong><span>valori</span></div>
+            </div>
+            <details>
+                <summary>Mostra predicati e valori</summary>
+                <ul class="entries predicates">${predicates}</ul>
+            </details>
+        </div>`;
+}
+
 async function loadTaxonomyView() {
 
     const container = $("taxonomyList");
 
     try {
-        const taxonomies = await loadTaxonomies();
+        // Solo le tassonomie in uso: quella di classificazione e la TC-ACN (facoltativa)
+        const taxonomies = (await loadTaxonomies()).filter(t => t.usableForClassification);
 
         const cards = await Promise.all(taxonomies.map(async t => {
             const id = encodeURIComponent(t.taxonomyId);
@@ -1739,6 +1859,7 @@ async function loadTaxonomyView() {
                 </div>`;
         }));
 
+        cards.push(await renderCyberTaxonomyCard());
         container.innerHTML = cards.join("") || `<p class="empty">Nessuna tassonomia caricata.</p>`;
     } catch (error) {
         container.innerHTML = `<div class="alert error">${describeError(error)}</div>`;

@@ -43,6 +43,14 @@ NIS dell'art. 25 del D.Lgs. 138/2024, per i quali la determinazione ACN 379907/2
 definisce le voci IS-1…IS-4 (Allegati 3 e 4). La scelta è quindi provvisoria e
 reversibile.
 
+La vista "Tassonomie" dell'interfaccia mostra solo le tassonomie in uso: quella
+ammessa per la classificazione e la Tassonomia Cyber ACN. Le altre restano nel
+database (versioni, conteggi, discrepanze) e tornano visibili se vengono ammesse
+dall'impostazione.
+
+La guida ACN *La Tassonomia Cyber dell'ACN* v2.0 è allegata come
+`taxonomies/misp/ACN_Tassonomia_Cyber_CLEAR-v2.0.pdf` (TLP:CLEAR).
+
 **Descrizioni brevi.** Per ogni voce `ICP-A-n` è disponibile una descrizione breve,
 redatta dall'autore, in `taxonomies/summaries/dpcm-111-2025-icp.json`: compare
 nelle tendine accanto al codice, insieme al testo ufficiale. Non è testo
