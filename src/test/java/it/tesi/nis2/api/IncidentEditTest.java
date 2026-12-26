@@ -116,7 +116,7 @@ class IncidentEditTest extends ApiTestSupport {
 
         Map<String, Object> body = incidentBody(AffectedService.LABORATORIO, 90, 500, false);
         UUID id = createIncident(body);
-        classify(id, "IS-3");
+        classify(id, "ICP-A-1");
         UUID pre = activateFlow(id).get(ObligationType.PRE_NOTIFICATION);
         transmitPreNotification(pre);
 

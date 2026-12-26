@@ -1,0 +1,26 @@
+{
+  "taxonomyId": "DPCM-111-2025-ICP",
+  "note": "Descrizioni brevi redatte dall'autore come ausilio alla scelta del codice. Non sono testo ufficiale: fa fede la descrizione della Tabella 1 del DPCM 111/2025, che il sistema copia nella classificazione e nei documenti.",
+  "summaries": {
+    "ICP-A-1":  "Malware o codice non autorizzato effettivamente eseguito",
+    "ICP-A-2":  "Livello di servizio violato: risorse di calcolo, memoria o banda",
+    "ICP-A-3":  "Livello di servizio violato: repliche o sito di disaster recovery",
+    "ICP-A-4":  "Livello di servizio violato: dati da sensori e attuatori di campo",
+    "ICP-A-5":  "Repliche, disaster recovery o backup persi o corrotti in modo irreversibile",
+    "ICP-A-6":  "Perdita di riservatezza o di integrità",
+    "ICP-A-7":  "Dati persi o corrotti in modo irreversibile",
+    "ICP-A-8":  "Chiavi di cifratura o certificati persi o compromessi",
+    "ICP-A-9":  "Credenziali degli utenti perse o compromesse",
+    "ICP-A-10": "Livello di servizio violato: accesso fisico alle componenti impossibile",
+    "ICP-A-11": "Ottenimento di privilegi superiori dall'interno della rete",
+    "ICP-A-12": "Persistenza di codice malevolo o di un accesso",
+    "ICP-A-13": "Sistemi di sicurezza effettivamente elusi",
+    "ICP-A-14": "Comunicazioni non autorizzate verso l'esterno (comando e controllo)",
+    "ICP-A-15": "Ricognizione della rete dall'interno",
+    "ICP-A-16": "Raccolta di credenziali valide dall'interno della rete",
+    "ICP-A-17": "Movimenti laterali tra risorse interne",
+    "ICP-A-18": "Raccolta di dati di interesse dall'interno della rete",
+    "ICP-A-19": "Esfiltrazione di dati verso l'esterno",
+    "ICP-A-20": "Accesso ai dati non autorizzato o con abuso di privilegi"
+  }
+}

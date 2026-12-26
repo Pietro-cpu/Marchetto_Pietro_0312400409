@@ -11,11 +11,11 @@ dati sono fittizi e la trasmissione al CSIRT Italia è simulata (registrazione d
 | T0 | Il SOC rileva la cifratura dei server della cartella clinica elettronica | registrazione incidente: `SISTEMI_CLINICI`, 95 min di fermo, 2.400 operatori su 3.000 |
 | T0 + 20' | Presa di conoscenza | `awareAt`: decorrono 24h e 72h |
 | | Valutazione: 95 ≥ 30 min **e** 80% ≥ 10% degli operatori → significativo | "Valuta significatività", "Attiva flusso di notifica" |
-| | Classificazione iniziale **IS-3** (violazione dei livelli di servizio) | pannello "Classificazione" |
+| | Classificazione iniziale **ICP-A-1** (infezione: esecuzione di codice malevolo) | pannello "Classificazione" |
 | < 24h | Pre-notifica: referente, sintesi, sospetto atto malevolo, impatto transfrontaliero | compila, finalizza, registra trasmissione |
 | < 72h | Notifica: gravità ALTA, valutazione dell'impatto, IoC; referente e sintesi riusati dalla pre-notifica | compila, finalizza, registra trasmissione |
-| Giorno 3 | L'analisi forense rileva l'esfiltrazione di referti prima della cifratura | riclassificazione **IS-3 → IS-1** con motivazione |
-| | La notifica 72h trasmessa resta invariata (stessa versione, stesso hash, classificazione IS-3) | pannello "Traccia" |
+| Giorno 3 | L'analisi forense rileva l'esfiltrazione di referti prima della cifratura | riclassificazione **ICP-A-1 → ICP-A-19** (esfiltrazione) con motivazione |
+| | La notifica 72h trasmessa resta invariata (stessa versione, stesso hash, classificazione ICP-A-1) | pannello "Traccia" |
 | < 1 mese dalla notifica | Relazione finale: causa, misure di attenuazione, descrizione dettagliata; espone classificazione precedente, nuova, momento e motivazione | compila, finalizza, trasmetti; incidente chiuso |
 
 ## Confronto con la cronologia del caso reale ✍️

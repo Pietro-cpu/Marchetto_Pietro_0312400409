@@ -23,11 +23,11 @@ import it.tesi.nis2.entity.ObligationType;
  *
  * <ol>
  *   <li>Ransomware cifra i server dei sistemi clinici: 95 minuti di fermo,
- *       2.400 operatori sanitari impattati su 3.000 (80%). Classificazione iniziale IS-3
- *       (violazione dei livelli di servizio attesi).</li>
+ *       2.400 operatori sanitari impattati su 3.000 (80%). Classificazione iniziale ICP-A-1
+ *       (infezione: esecuzione di codice malevolo).</li>
  *   <li>Pre-notifica (24h) e notifica (72h) vengono trasmesse.</li>
  *   <li>L'analisi forense, dopo la notifica, rileva l'esfiltrazione di referti:
- *       l'incidente viene riclassificato IS-1 (perdita di riservatezza).</li>
+ *       l'incidente viene riclassificato ICP-A-19 (esfiltrazione di dati).</li>
  *   <li>La notifica 72h trasmessa resta immutata; la relazione finale espone
  *       classificazione precedente, nuova, momento e motivazione.</li>
  * </ol>
@@ -56,7 +56,7 @@ class LateReclassificationScenarioTest extends ApiTestSupport {
         body.put("description", "Cifratura dei server applicativi della cartella clinica "
             + "elettronica; reparti in modalità di emergenza cartacea.");
         UUID incidentId = createIncident(body);
-        classify(incidentId, "IS-3");
+        classify(incidentId, "ICP-A-1");
 
         Map<ObligationType, UUID> docs = activateFlow(incidentId);
         trace.append("Incidente: `").append(incidentId).append("`\n\n");
@@ -86,7 +86,7 @@ class LateReclassificationScenarioTest extends ApiTestSupport {
 
         // 3) Riclassificazione tardiva --------------------------------------
         JsonNode event = postJson("/api/incidents/" + incidentId + "/reclassifications",
-            Map.of("taxonomyId", TAXONOMY, "entryCode", "IS-1", "reason", REASON), 201);
+            Map.of("taxonomyId", TAXONOMY, "entryCode", "ICP-A-19", "reason", REASON), 201);
 
         assertThat(event.path("afterNotificationTransmitted").asBoolean()).isTrue();
         assertThat(event.path("notificationVersionId").asString()).isEqualTo(transmittedVersionId);
@@ -116,9 +116,9 @@ class LateReclassificationScenarioTest extends ApiTestSupport {
         assertThat(transmittedAfter.path("contentSha256").asString())
             .isEqualTo(transmittedBefore.path("contentSha256").asString());
         assertThat(transmittedAfter.path("integrityVerified").asBoolean()).isTrue();
-        assertThat(transmittedAfter.path("taxonomyEntryCode").asString()).isEqualTo("IS-3");
+        assertThat(transmittedAfter.path("taxonomyEntryCode").asString()).isEqualTo("ICP-A-1");
         assertThat(afterReclassification.path("currentClassification").path("entryCode").asString())
-            .isEqualTo("IS-1");
+            .isEqualTo("ICP-A-19");
 
         appendSnapshot(trace, "Dopo la riclassificazione", afterReclassification);
 
@@ -138,10 +138,10 @@ class LateReclassificationScenarioTest extends ApiTestSupport {
         JsonNode history = exported.path("content").path("classificationHistory");
 
         assertThat(exported.path("version").path("integrityVerified").asBoolean()).isTrue();
-        assertThat(exported.path("content").path("fields").path("taxonomyEntryCode").asString()).isEqualTo("IS-1");
+        assertThat(exported.path("content").path("fields").path("taxonomyEntryCode").asString()).isEqualTo("ICP-A-19");
         assertThat(history.size()).isEqualTo(1);
-        assertThat(history.get(0).path("previousEntryCode").asString()).isEqualTo("IS-3");
-        assertThat(history.get(0).path("newEntryCode").asString()).isEqualTo("IS-1");
+        assertThat(history.get(0).path("previousEntryCode").asString()).isEqualTo("ICP-A-1");
+        assertThat(history.get(0).path("newEntryCode").asString()).isEqualTo("ICP-A-19");
         assertThat(history.get(0).path("reason").asString()).isEqualTo(REASON);
         assertThat(history.get(0).path("reclassifiedAt").asString()).isNotBlank();
 
@@ -156,7 +156,7 @@ class LateReclassificationScenarioTest extends ApiTestSupport {
 
         // Dopo la relazione finale la classificazione non è più modificabile
         postJson("/api/incidents/" + incidentId + "/reclassifications",
-            Map.of("taxonomyId", TAXONOMY, "entryCode", "IS-4", "reason", REASON), 409);
+            Map.of("taxonomyId", TAXONOMY, "entryCode", "ICP-A-6", "reason", REASON), 409);
 
         appendSnapshot(trace, "A chiusura (relazione finale trasmessa)", end);
 

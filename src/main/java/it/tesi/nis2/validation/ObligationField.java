@@ -54,6 +54,10 @@ public enum ObligationField {
     TAXONOMY_ENTRY_DESCRIPTION("taxonomyEntryDescription", "Descrizione della categoria",
         FieldSource.CLASSIFICATION, FieldType.TEXT, OPTIONAL, REQUIRED, REQUIRED),
 
+    // Caratterizzazione facoltativa con la Tassonomia Cyber ACN (MISP machinetag)
+    CYBER_TAGS("cyberTags", "Caratterizzazione Tassonomia Cyber ACN",
+        FieldSource.CLASSIFICATION, FieldType.TEXT, NOT_APPLICABLE, OPTIONAL, OPTIONAL),
+
     // --- Dati inseriti dall'operatore ----------------------------------------
     CONTACT_NAME("contactName", "Referente della notifica",
         FieldSource.OPERATOR, FieldType.TEXT, REQUIRED, REQUIRED, REQUIRED),

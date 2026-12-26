@@ -23,6 +23,46 @@ Se è stata pubblicata una nuova versione: aggiungere un nuovo file JSON con un 
 `taxonomyId` (la versione precedente resta nel database, insieme alle classificazioni
 storiche che la usano) e allegare il nuovo PDF.
 
+## Tassonomia di classificazione e caratterizzazione facoltativa
+
+**Classificazione (obbligatoria, una voce).** Le tassonomie normative sono tutte
+caricate come dati; quelle utilizzabili per classificare sono scelte
+dall'impostazione `nis2.classification.taxonomies` (`application.properties`,
+oppure variabile d'ambiente `CLASSIFICATION_TAXONOMIES`). Valore attuale:
+`DPCM-111-2025-ICP`. Una classificazione su una tassonomia non ammessa è
+rifiutata (HTTP 422); l'interfaccia mostra solo quelle ammesse e la vista
+"Tassonomie ACN" indica quale è in uso. Per tornare alle voci NIS basta impostare
+`NIS-ESSENZIALI-2025` (o elencarne più di una separate da virgola).
+
+✍️ **Punto da chiarire con il relatore.** La Tabella 1 del DPCM 111/2025 riguarda
+gli incidenti con impatto sui beni ICT dei soggetti inclusi nel **Perimetro di
+sicurezza nazionale cibernetica** (le voci parlano di «soggetto incluso nel
+perimetro» e rinviano all'allegato B del DPCM). Gli obblighi gestiti
+dall'applicazione (pre-notifica 24 h, notifica 72 h, relazione finale) sono quelli
+NIS dell'art. 25 del D.Lgs. 138/2024, per i quali la determinazione ACN 379907/2025
+definisce le voci IS-1…IS-4 (Allegati 3 e 4). La scelta è quindi provvisoria e
+reversibile.
+
+**Descrizioni brevi.** Per ogni voce `ICP-A-n` è disponibile una descrizione breve,
+redatta dall'autore, in `taxonomies/summaries/dpcm-111-2025-icp.json`: compare
+nelle tendine accanto al codice, insieme al testo ufficiale. Non è testo
+normativo: nella classificazione e nei documenti viene copiato solo il testo
+ufficiale.
+
+**Caratterizzazione con la Tassonomia Cyber ACN (facoltativa, più attributi).**
+La TC-ACN v2.0 (novembre 2025, 219 attributi in 21 predicati) è pubblicata in
+formato JSON nel repository MISP indicato dalla guida ACN
+(`github.com/MISP/misp-taxonomies`, file `acn/machinetag.json`); il file caricato è
+`taxonomies/misp/acn-machinetag.json` (21 predicati e 219 valori, gli stessi 219
+attributi indicati dalla guida). L'incidente può essere descritto con uno o
+più attributi (tabella `incident_cyber_tags`, API
+`GET/PUT /api/incidents/{id}/cyber-tags`), che confluiscono come machinetag MISP
+(es. `acn:impact="..."`) nel campo facoltativo *Caratterizzazione Tassonomia Cyber
+ACN* di notifica e relazione finale. È facoltativa perché la guida la presenta come
+linguaggio comune per lo scambio di informazioni, non come requisito della notifica.
+✍️ Verificare che la versione del file caricato coincida con quella pubblicata alla
+data di consegna.
+
 ## Modello dati e versionamento
 
 - Ogni file JSON è una **versione** identificata da `taxonomyId`; le versioni sono
@@ -98,7 +138,8 @@ Spunti già emersi nel progetto, da valutare e motivare:
 |---|---|---|---|
 | DPCM 111/2025, Tabella 1 | Il file originale non ha codici di categoria | Assegnati codici sintetici `ICP-CAT-1…5` | Serve un identificativo stabile per la categoria; le voci mantengono i codici ufficiali `ICP-A-n` |
 | Tutte le tassonomie normative | Le fonti hanno un solo livello (elenco di voci IS-n) | Introdotta una categoria unica per file | Uniformità del modello a due livelli con il DPCM |
-| Tassonomia cyber ACN (MISP) | Struttura predicato/valore multi-dimensionale (impatto, causa, vettore…) | Caricata separatamente, non usata per la classificazione principale | La classificazione richiesta dalla notifica è sulla voce IS-n; la tassonomia cyber descrive dimensioni ulteriori |
+| Tassonomia cyber ACN (MISP) | Struttura predicato/valore multi-dimensionale (impatto, causa, vettore…) | Caricata separatamente; usata solo come caratterizzazione facoltativa (`incident_cyber_tags`) | La classificazione richiesta dalla notifica è su una sola voce; la tassonomia cyber descrive dimensioni ulteriori |
+| DPCM 111/2025, voci `ICP-A-n` | Il testo ufficiale è lungo e alcune voci (ICP-A-2, 3, 4, 10) differiscono solo nell'ultima parte | Descrizioni brevi in un file separato (`taxonomies/summaries/dpcm-111-2025-icp.json`), mostrate nelle tendine | Il file ufficiale resta identico alla fonte (stesso SHA-256) e la classificazione copia il testo ufficiale, non la descrizione breve |
 | Allegato 3, `IS-3` | L'allegato ufficiale (soggetti importanti) usa «SL **stabiliti** ai sensi della misura DE.CM-01», l'Allegato 4 (essenziali) e la *Guida alla lettura* ACN usano «SL **definiti**» | Riportato il testo letterale di ciascun allegato (in una prima versione del file dati l'Allegato 3 riportava erroneamente «definiti»; corretto dopo il confronto con il PDF) | La voce è copiata nella classificazione (`description_snapshot`) e nei documenti trasmessi: deve coincidere con il documento ufficiale, anche dove la differenza è solo lessicale |
 | Allegato A L. 90, `IS-2` e `IS-3` | Rispetto agli Allegati 3/4: «dati» invece di «dati digitali» in IS-2; «SL stabiliti dal soggetto» invece del rinvio alla misura DE.CM-01 in IS-3; «Il soggetto» invece di «Il soggetto NIS» | Versione separata (`LEGGE-90-2024-2026`) con il testo letterale | L'art. 1, comma 2 della determinazione dichiara la tassonomia coerente con gli incidenti significativi di base NIS: il modello non le fonde, così la classificazione indica la fonte esatta |
 | `IS-4` (solo soggetti essenziali) | Non presente per i soggetti importanti | Nessuno: le versioni restano separate | Il contesto dichiarato è un soggetto essenziale |

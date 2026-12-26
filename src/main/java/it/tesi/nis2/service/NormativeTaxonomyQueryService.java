@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import it.tesi.nis2.config.ClassificationPolicy;
 import it.tesi.nis2.dto.NormativeTaxonomyDetailResponse;
 import it.tesi.nis2.dto.NormativeTaxonomyDetailResponse.CategoryResponse;
 import it.tesi.nis2.dto.NormativeTaxonomyDetailResponse.EntryResponse;
@@ -25,11 +26,15 @@ public class NormativeTaxonomyQueryService {
     private final NormativeTaxonomyVersionRepository versionRepository;
     private final NormativeTaxonomyCategoryRepository categoryRepository;
     private final NormativeTaxonomyEntryRepository entryRepository;
+    private final ClassificationPolicy policy;
 
     public NormativeTaxonomyQueryService(
             NormativeTaxonomyVersionRepository versionRepository,
             NormativeTaxonomyCategoryRepository categoryRepository,
-            NormativeTaxonomyEntryRepository entryRepository) {
+            NormativeTaxonomyEntryRepository entryRepository,
+            ClassificationPolicy policy) {
+
+        this.policy = policy;
 
         this.versionRepository = versionRepository;
         this.categoryRepository = categoryRepository;
@@ -45,7 +50,8 @@ public class NormativeTaxonomyQueryService {
                         version.getTitle(),
                         version.getSourceDocument(),
                         version.getEffectiveDate(),
-                        version.getAcquiredAt()
+                        version.getAcquiredAt(),
+                        policy.isAllowed(version.getTaxonomyId())
                 ))
                 .toList();
     }
@@ -76,7 +82,8 @@ public class NormativeTaxonomyQueryService {
                             .map(entry -> new EntryResponse(
                                     entry.getEntryCode(),
                                     entry.getDescription(),
-                                    entry.getSortOrder()
+                                    entry.getSortOrder(),
+                                    policy.summary(version.getTaxonomyId(), entry.getEntryCode())
                             ))
                             .toList();
 

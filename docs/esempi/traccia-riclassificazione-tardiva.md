@@ -2,52 +2,52 @@
 
 Generata da `LateReclassificationScenarioTest`.
 
-Incidente: `7c284687-dc0a-4e18-b421-14f96eba82eb`
+Incidente: `3cb4c067-7212-4d42-9b5f-ffe133b4a4d3`
 
 ## Prima della riclassificazione
 
-Stato incidente: **UNDER_ASSESSMENT** - classificazione corrente: **NIS-ESSENZIALI-2025 / IS-3**
+Stato incidente: **UNDER_ASSESSMENT** - classificazione corrente: **DPCM-111-2025-ICP / ICP-A-1**
 
 | Adempimento | Stato | Versione | Id versione | Finalizzata | Trasmessa | Classif. nel documento | SHA-256 | Integrità |
 |---|---|:-:|---|:-:|:-:|:-:|---|:-:|
-| PRE_NOTIFICATION | TRANSMITTED | 1 | `feddba9e-b56a-4e93-a305-a92151088f02` | no | no | IS-3 | `eb717281ec66c456…` | ok |
-| PRE_NOTIFICATION | TRANSMITTED | 2 | `e2d62519-eb0b-410c-a315-898dd444ecb0` | sì | **sì** | IS-3 | `eb717281ec66c456…` | ok |
-| NOTIFICATION_72H | TRANSMITTED | 1 | `4f0e861c-5fa2-4fea-b934-00f03d971976` | no | no | IS-3 | `ab8b4c2fb40817aa…` | ok |
-| NOTIFICATION_72H | TRANSMITTED | 2 | `53db41a4-bf59-49a2-b1ab-e29e1fac1539` | sì | **sì** | IS-3 | `ab8b4c2fb40817aa…` | ok |
+| PRE_NOTIFICATION | TRANSMITTED | 1 | `f235f3bf-a88a-4528-a82a-fada7b52fbea` | no | no | ICP-A-1 | `7a3c7d21e0d70349…` | ok |
+| PRE_NOTIFICATION | TRANSMITTED | 2 | `6cd3f53b-a0bb-4d0f-8f7d-8bfcc1349355` | sì | **sì** | ICP-A-1 | `7a3c7d21e0d70349…` | ok |
+| NOTIFICATION_72H | TRANSMITTED | 1 | `8b9c0cb8-84a6-4bae-9544-dec1de263877` | no | no | ICP-A-1 | `e5f7f97bfa3fd6be…` | ok |
+| NOTIFICATION_72H | TRANSMITTED | 2 | `75b0e8aa-ea58-48eb-ad6c-dc642c2d5e30` | sì | **sì** | ICP-A-1 | `e5f7f97bfa3fd6be…` | ok |
 
 ## Evento di riclassificazione
 
 | Campo | Valore |
 |---|---|
-| id | `6222fd81-a0a0-4b53-9880-4d4e2e154dd1` |
-| da | NIS-ESSENZIALI-2025 / IS-3 |
-| a | NIS-ESSENZIALI-2025 / IS-1 |
-| momento | 2026-12-26T11:26:44.074161332Z |
+| id | `8de23c04-9237-4c1b-9298-2dedf2f3cf75` |
+| da | DPCM-111-2025-ICP / ICP-A-1 |
+| a | DPCM-111-2025-ICP / ICP-A-19 |
+| momento | 2026-12-26T16:21:30.781454038Z |
 | motivazione | L'analisi forense del 3° giorno ha rilevato l'esfiltrazione di referti clinici verso un server esterno prima della cifratura: l'evento comporta perdita di riservatezza di dati sanitari. |
 | dopo notifica 72h | true |
-| versione notifica trasmessa | `53db41a4-bf59-49a2-b1ab-e29e1fac1539` |
+| versione notifica trasmessa | `75b0e8aa-ea58-48eb-ad6c-dc642c2d5e30` |
 
 ## Dopo la riclassificazione
 
-Stato incidente: **UNDER_ASSESSMENT** - classificazione corrente: **NIS-ESSENZIALI-2025 / IS-1**
+Stato incidente: **UNDER_ASSESSMENT** - classificazione corrente: **DPCM-111-2025-ICP / ICP-A-19**
 
 | Adempimento | Stato | Versione | Id versione | Finalizzata | Trasmessa | Classif. nel documento | SHA-256 | Integrità |
 |---|---|:-:|---|:-:|:-:|:-:|---|:-:|
-| PRE_NOTIFICATION | TRANSMITTED | 1 | `feddba9e-b56a-4e93-a305-a92151088f02` | no | no | IS-3 | `eb717281ec66c456…` | ok |
-| PRE_NOTIFICATION | TRANSMITTED | 2 | `e2d62519-eb0b-410c-a315-898dd444ecb0` | sì | **sì** | IS-3 | `eb717281ec66c456…` | ok |
-| NOTIFICATION_72H | TRANSMITTED | 1 | `4f0e861c-5fa2-4fea-b934-00f03d971976` | no | no | IS-3 | `ab8b4c2fb40817aa…` | ok |
-| NOTIFICATION_72H | TRANSMITTED | 2 | `53db41a4-bf59-49a2-b1ab-e29e1fac1539` | sì | **sì** | IS-3 | `ab8b4c2fb40817aa…` | ok |
+| PRE_NOTIFICATION | TRANSMITTED | 1 | `f235f3bf-a88a-4528-a82a-fada7b52fbea` | no | no | ICP-A-1 | `7a3c7d21e0d70349…` | ok |
+| PRE_NOTIFICATION | TRANSMITTED | 2 | `6cd3f53b-a0bb-4d0f-8f7d-8bfcc1349355` | sì | **sì** | ICP-A-1 | `7a3c7d21e0d70349…` | ok |
+| NOTIFICATION_72H | TRANSMITTED | 1 | `8b9c0cb8-84a6-4bae-9544-dec1de263877` | no | no | ICP-A-1 | `e5f7f97bfa3fd6be…` | ok |
+| NOTIFICATION_72H | TRANSMITTED | 2 | `75b0e8aa-ea58-48eb-ad6c-dc642c2d5e30` | sì | **sì** | ICP-A-1 | `e5f7f97bfa3fd6be…` | ok |
 
 ## A chiusura (relazione finale trasmessa)
 
-Stato incidente: **CLOSED** - classificazione corrente: **NIS-ESSENZIALI-2025 / IS-1**
+Stato incidente: **CLOSED** - classificazione corrente: **DPCM-111-2025-ICP / ICP-A-19**
 
 | Adempimento | Stato | Versione | Id versione | Finalizzata | Trasmessa | Classif. nel documento | SHA-256 | Integrità |
 |---|---|:-:|---|:-:|:-:|:-:|---|:-:|
-| PRE_NOTIFICATION | TRANSMITTED | 1 | `feddba9e-b56a-4e93-a305-a92151088f02` | no | no | IS-3 | `eb717281ec66c456…` | ok |
-| PRE_NOTIFICATION | TRANSMITTED | 2 | `e2d62519-eb0b-410c-a315-898dd444ecb0` | sì | **sì** | IS-3 | `eb717281ec66c456…` | ok |
-| NOTIFICATION_72H | TRANSMITTED | 1 | `4f0e861c-5fa2-4fea-b934-00f03d971976` | no | no | IS-3 | `ab8b4c2fb40817aa…` | ok |
-| NOTIFICATION_72H | TRANSMITTED | 2 | `53db41a4-bf59-49a2-b1ab-e29e1fac1539` | sì | **sì** | IS-3 | `ab8b4c2fb40817aa…` | ok |
-| FINAL_REPORT | TRANSMITTED | 1 | `97e9d24d-29c5-47f8-972f-8016e2559463` | no | no | IS-1 | `e546305701f2ed15…` | ok |
-| FINAL_REPORT | TRANSMITTED | 2 | `a90b80b1-d1c0-436c-89e3-935c818a866c` | sì | **sì** | IS-1 | `e546305701f2ed15…` | ok |
+| PRE_NOTIFICATION | TRANSMITTED | 1 | `f235f3bf-a88a-4528-a82a-fada7b52fbea` | no | no | ICP-A-1 | `7a3c7d21e0d70349…` | ok |
+| PRE_NOTIFICATION | TRANSMITTED | 2 | `6cd3f53b-a0bb-4d0f-8f7d-8bfcc1349355` | sì | **sì** | ICP-A-1 | `7a3c7d21e0d70349…` | ok |
+| NOTIFICATION_72H | TRANSMITTED | 1 | `8b9c0cb8-84a6-4bae-9544-dec1de263877` | no | no | ICP-A-1 | `e5f7f97bfa3fd6be…` | ok |
+| NOTIFICATION_72H | TRANSMITTED | 2 | `75b0e8aa-ea58-48eb-ad6c-dc642c2d5e30` | sì | **sì** | ICP-A-1 | `e5f7f97bfa3fd6be…` | ok |
+| FINAL_REPORT | TRANSMITTED | 1 | `3fedca81-ed80-45e5-b4d0-56972cfe33ce` | no | no | ICP-A-19 | `08d63169cf79e992…` | ok |
+| FINAL_REPORT | TRANSMITTED | 2 | `50836e83-f064-42ec-8bfa-d6ab0512876c` | sì | **sì** | ICP-A-19 | `08d63169cf79e992…` | ok |
 

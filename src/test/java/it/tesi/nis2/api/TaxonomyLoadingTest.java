@@ -77,16 +77,37 @@ class TaxonomyLoadingTest extends ApiTestSupport {
         UUID incidentId = createIncident(AffectedService.CUP, 90, 0);
 
         postJson("/api/incidents/" + incidentId + "/classification",
-            Map.of("taxonomyId", TAXONOMY, "entryCode", "IS-99"), 422);
+            Map.of("taxonomyId", TAXONOMY, "entryCode", "ICP-A-99"), 422);
         postJson("/api/incidents/" + incidentId + "/classification",
             Map.of("taxonomyId", "INESISTENTE", "entryCode", "IS-1"), 422);
 
+        // Tassonomia caricata ma non ammessa dalla configurazione: rifiutata
+        JsonNode notAllowed = postJson("/api/incidents/" + incidentId + "/classification",
+            Map.of("taxonomyId", "NIS-ESSENZIALI-2025", "entryCode", "IS-3"), 422);
+        assertThat(notAllowed.path("detail").asString()).contains("non è ammessa per la classificazione");
+
         JsonNode classification = postJson("/api/incidents/" + incidentId + "/classification",
-            Map.of("taxonomyId", TAXONOMY, "entryCode", "IS-3"), 201);
+            Map.of("taxonomyId", TAXONOMY, "entryCode", "ICP-A-2"), 201);
 
         // La descrizione è copiata dalla tassonomia, non digitata dall'operatore
         assertThat(classification.path("description").asString())
-            .startsWith("Il soggetto NIS ha evidenza della violazione dei livelli di servizio");
+            .startsWith("Violazione del livello di servizio atteso");
+    }
+
+    @Test
+    @DisplayName("Solo la tassonomia configurata è utilizzabile; ogni voce ha una descrizione breve")
+    void onlyConfiguredTaxonomyIsUsable() throws Exception {
+
+        JsonNode all = get("/api/normative-taxonomies");
+        assertThat(all.size()).isEqualTo(4);
+        all.forEach(t -> assertThat(t.path("usableForClassification").asBoolean())
+            .isEqualTo(t.path("taxonomyId").asString().equals(TAXONOMY)));
+
+        JsonNode categories = get("/api/normative-taxonomies/" + TAXONOMY + "/categories");
+        long entries = categories.valueStream().mapToLong(c -> c.path("entries").size()).sum();
+        assertThat(entries).isEqualTo(20);
+        categories.forEach(c -> c.path("entries").forEach(e ->
+            assertThat(e.path("summary").asString()).as(e.path("entryCode").asString()).isNotBlank()));
     }
 
     private JsonNode sourceFile(String taxonomyId) throws Exception {

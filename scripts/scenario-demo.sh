@@ -3,9 +3,9 @@
 # Scenario simulato end-to-end contro l'applicazione in esecuzione.
 # Nessun sistema o dato reale: tutti i dati sono fittizi.
 #
-#   Ransomware sui sistemi clinici di un'Azienda sanitaria -> classificato IS-3
+#   Ransomware sui sistemi clinici di un'Azienda sanitaria -> classificato ICP-A-1 (infezione)
 #   -> pre-notifica e notifica 72h trasmesse -> l'analisi forense rileva
-#   esfiltrazione di referti -> riclassificato IS-1 -> relazione finale.
+#   esfiltrazione di referti -> riclassificato ICP-A-19 (esfiltrazione) -> relazione finale.
 #
 # Requisiti: bash, curl, jq (su Windows: Git Bash).
 # Uso: ./scripts/scenario-demo.sh [http://localhost:8080]
@@ -43,8 +43,8 @@ echo "Incidente: $INCIDENT"
 step "2. Valutazione di significatività"
 api POST "/api/incidents/$INCIDENT/evaluate-significance" | jq '{significant, outageThresholdReached, affectedUsersThresholdReached, availabilityCriterionMet, affectedUsersPercent, message}'
 
-step "3. Classificazione iniziale: NIS-ESSENZIALI-2025 / IS-3"
-api POST "/api/incidents/$INCIDENT/classification" '{"taxonomyId":"NIS-ESSENZIALI-2025","entryCode":"IS-3"}' | jq '{taxonomyId, entryCode}'
+step "3. Classificazione iniziale: DPCM-111-2025-ICP / ICP-A-1"
+api POST "/api/incidents/$INCIDENT/classification" '{"taxonomyId":"DPCM-111-2025-ICP","entryCode":"ICP-A-1"}' | jq '{taxonomyId, entryCode}'
 
 step "4. Attivazione del flusso di notifica"
 DOCS=$(api POST "/api/incidents/$INCIDENT/obligation-documents")
@@ -69,9 +69,9 @@ complete "$N72" "{ $COMMON, \"severity\":\"ALTA\", \"impactAssessment\":\"Fermo 
 
 api GET "/api/incidents/$INCIDENT/audit-trail" > "$OUT/audit-prima.json"
 
-step "7. Riclassificazione tardiva: IS-3 -> IS-1"
+step "7. Riclassificazione tardiva: ICP-A-1 -> ICP-A-19"
 api POST "/api/incidents/$INCIDENT/reclassifications" '{
-  "taxonomyId":"NIS-ESSENZIALI-2025","entryCode":"IS-1",
+  "taxonomyId":"DPCM-111-2025-ICP","entryCode":"ICP-A-19",
   "reason":"L analisi forense ha rilevato esfiltrazione di referti clinici prima della cifratura."
 }' | jq '{previousEntryCode, newEntryCode, reclassifiedAt, afterNotificationTransmitted, notificationVersionId}'
 

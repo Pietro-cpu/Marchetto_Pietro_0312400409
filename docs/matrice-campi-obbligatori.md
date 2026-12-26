@@ -16,6 +16,7 @@ Legenda: **O** = obbligatorio, **F** = facoltativo, **-** = non previsto.
 | `taxonomyId` | Tassonomia di riferimento | Classificazione | TEXT | F | O | O |
 | `taxonomyEntryCode` | Codice categoria della tassonomia | Classificazione | TEXT | F | O | O |
 | `taxonomyEntryDescription` | Descrizione della categoria | Classificazione | TEXT | F | O | O |
+| `cyberTags` | Caratterizzazione Tassonomia Cyber ACN | Classificazione | TEXT | - | F | F |
 | `contactName` | Referente della notifica | Operatore | TEXT | O | O | O |
 | `contactEmail` | E-mail del referente | Operatore | EMAIL | O | O | O |
 | `contactPhone` | Telefono del referente | Operatore | TEXT | F | F | F |

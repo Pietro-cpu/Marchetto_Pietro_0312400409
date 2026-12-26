@@ -30,7 +30,7 @@ class ObligationValidationTest extends ApiTestSupport {
     private Map<ObligationType, UUID> newFlow(boolean classified) throws Exception {
         UUID incidentId = createIncident(AffectedService.SISTEMI_CLINICI, 45, 400);
         if (classified) {
-            classify(incidentId, "IS-3");
+            classify(incidentId, "ICP-A-1");
         }
         return activateFlow(incidentId);
     }
@@ -170,7 +170,7 @@ class ObligationValidationTest extends ApiTestSupport {
 
         assertThat(fields.get("contactName").path("value").asString()).isEqualTo("Mario Rossi");
         assertThat(fields.get("contactName").path("reusedFrom").asString()).isEqualTo("PRE_NOTIFICATION");
-        assertThat(fields.get("taxonomyEntryCode").path("value").asString()).isEqualTo("IS-3");
+        assertThat(fields.get("taxonomyEntryCode").path("value").asString()).isEqualTo("ICP-A-1");
         assertThat(fields.get("incidentTitle").path("source").asString()).isEqualTo("INCIDENT");
     }
 }

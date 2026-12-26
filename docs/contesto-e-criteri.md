@@ -11,8 +11,16 @@ espressamente le aziende sanitarie locali). Organizzazione di riferimento:
 presidi ospedalieri e ambulatoriali, ispirata al caso dell'attacco ransomware
 all'Azienda ULSS 6 Euganea del 3 dicembre 2021 (comunicati stampa ufficiali del
 5/12/2021, 6/12/2021, 16/01/2022 e 20/01/2022). L'organizzazione è assunta come
-**soggetto essenziale** (classificazione `NIS-ESSENZIALI-2025`, Allegato 4). ✍️
-Motivare la categoria.
+**soggetto essenziale**. ✍️ Motivare la categoria.
+
+**Tassonomia di classificazione.** Gli incidenti si classificano con la Tabella 1
+del DPCM 111/2025 (`DPCM-111-2025-ICP`); le altre tassonomie restano caricate e
+consultabili. La scelta è un'impostazione (`nis2.classification.taxonomies`),
+modificabile senza cambiare codice né database. ✍️ Da confermare con il relatore:
+la Tabella 1 si riferisce ai soggetti inclusi nel Perimetro di sicurezza nazionale
+cibernetica, mentre per le notifiche NIS (D.Lgs. 138/2024, art. 25) la
+determinazione ACN 379907/2025 definisce le voci IS-1…IS-4 (vedi
+[tassonomia.md](tassonomia.md#tassonomia-di-classificazione-e-caratterizzazione-facoltativa)).
 
 Il caso reale serve a motivare le scelte; tutti i dati dello scenario e delle
 soglie sono ipotetici e non vengono attribuiti all'ente reale.

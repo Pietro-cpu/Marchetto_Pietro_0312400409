@@ -1,40 +1,41 @@
 {
   "exportFormat" : "nis2-csirt-export/1",
-  "exportedAt" : "2026-12-26T11:32:50.850778004Z",
+  "exportedAt" : "2026-12-26T16:22:27.377119054Z",
   "document" : {
-    "id" : "c96b9f77-3db9-4add-a82e-76905f9b3480",
-    "incidentId" : "d4814d46-11f8-478c-bcb0-77a4a3ec2a5f",
+    "id" : "19731f1f-0f37-4d6d-b718-9914f7928628",
+    "incidentId" : "3906f1da-5cd8-4660-9cf1-2eea7ee58000",
     "obligationType" : "FINAL_REPORT",
     "status" : "TRANSMITTED",
-    "dueAt" : "2027-01-26T11:32:50.454994Z",
-    "transmittedAt" : "2026-12-26T11:32:50.607665Z",
+    "dueAt" : "2027-01-26T16:22:26.922756Z",
+    "transmittedAt" : "2026-12-26T16:22:27.104553Z",
     "transmittedLate" : false,
-    "transmittedVersionId" : "48152ec3-f7c5-4041-abf1-96d200a8f97c"
+    "transmittedVersionId" : "431b7a58-ca57-44e4-8988-cc82e72d4011"
   },
   "version" : {
-    "id" : "48152ec3-f7c5-4041-abf1-96d200a8f97c",
+    "id" : "431b7a58-ca57-44e4-8988-cc82e72d4011",
     "versionNumber" : 2,
     "finalized" : true,
-    "createdAt" : "2026-12-26T11:32:50.590037Z",
-    "contentSha256" : "ef0b26226ad8eec799b7ac950a5b0b3470adb9f5ad979fd74773dad09fda33bc",
+    "createdAt" : "2026-12-26T16:22:27.080509Z",
+    "contentSha256" : "15ad15aa1e03a0043dc547c38dfa11202aee2feba6e89a51e4291a9485f42d9a",
     "integrityVerified" : true
   },
   "content" : {
     "schema" : "nis2-obligation-document/1",
     "obligationType" : "FINAL_REPORT",
-    "documentId" : "c96b9f77-3db9-4add-a82e-76905f9b3480",
-    "incidentId" : "d4814d46-11f8-478c-bcb0-77a4a3ec2a5f",
-    "dueAt" : "2027-01-26T11:32:50.454994Z",
+    "documentId" : "19731f1f-0f37-4d6d-b718-9914f7928628",
+    "incidentId" : "3906f1da-5cd8-4660-9cf1-2eea7ee58000",
+    "dueAt" : "2027-01-26T16:22:26.922756Z",
     "fields" : {
       "incidentTitle" : "Ransomware sui server dei sistemi clinici",
       "affectedService" : "SISTEMI_CLINICI",
-      "detectedAt" : "2026-12-26T09:02:50Z",
-      "awareAt" : "2026-12-26T09:32:50Z",
+      "detectedAt" : "2026-12-26T13:52:26Z",
+      "awareAt" : "2026-12-26T14:22:26Z",
       "affectedUsers" : 2400,
       "outageMinutes" : 95,
-      "taxonomyId" : "NIS-ESSENZIALI-2025",
-      "taxonomyEntryCode" : "IS-1",
-      "taxonomyEntryDescription" : "Il soggetto NIS ha evidenza della perdita di riservatezza, verso l’esterno, di dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
+      "taxonomyId" : "DPCM-111-2025-ICP",
+      "taxonomyEntryCode" : "ICP-A-19",
+      "taxonomyEntryDescription" : "Esfiltrazione (Exfiltration). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad esfiltrare dati dall'interno della rete verso risorse esterne.",
+      "cyberTags" : null,
       "contactName" : "Responsabile SOC - Mario Rossi",
       "contactEmail" : "soc@asl-esempio.it",
       "contactPhone" : null,
@@ -50,17 +51,17 @@
       "crossBorderDetails" : null
     },
     "classificationHistory" : [ {
-      "reclassificationId" : "3ae4abdd-34c4-4138-8158-2367540e45e5",
-      "previousTaxonomyId" : "NIS-ESSENZIALI-2025",
-      "previousEntryCode" : "IS-3",
-      "previousDescription" : "Il soggetto NIS ha evidenza della violazione dei livelli di servizio attesi dei suoi servizi e/o delle sue attività, sulla base dei livelli di servizio atteso (SL) definiti ai sensi della misura DE.CM-01.",
-      "newTaxonomyId" : "NIS-ESSENZIALI-2025",
-      "newEntryCode" : "IS-1",
-      "newDescription" : "Il soggetto NIS ha evidenza della perdita di riservatezza, verso l’esterno, di dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
-      "reclassifiedAt" : "2026-12-26T11:32:50.524321Z",
+      "reclassificationId" : "2b853d2c-fc00-47be-9da1-4aa681e5634b",
+      "previousTaxonomyId" : "DPCM-111-2025-ICP",
+      "previousEntryCode" : "ICP-A-1",
+      "previousDescription" : "Infezione (Initial exploitation). Il soggetto ha evidenza dell'effettiva esecuzione non autorizzata di codice o malware veicolato attraverso vettori di infezione o sfruttando vulnerabilita' di risorse esposte in rete.",
+      "newTaxonomyId" : "DPCM-111-2025-ICP",
+      "newEntryCode" : "ICP-A-19",
+      "newDescription" : "Esfiltrazione (Exfiltration). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad esfiltrare dati dall'interno della rete verso risorse esterne.",
+      "reclassifiedAt" : "2026-12-26T16:22:27.005459Z",
       "reason" : "L analisi forense ha rilevato esfiltrazione di referti clinici prima della cifratura.",
       "afterNotificationTransmitted" : true,
-      "notificationVersionId" : "5377434f-e5df-4659-a1f3-5867f0aa1018"
+      "notificationVersionId" : "99be3b60-d4dd-40b3-8481-e3ce24d7e3e4"
     } ]
   }
 }

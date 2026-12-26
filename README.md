@@ -16,6 +16,7 @@ Project Work - CdS Informatica per le Aziende Digitali (L-31), traccia PW 29.
 | Matrice campi/adempimento generata dal codice | `RequiredFieldMatrix` → [docs/matrice-campi-obbligatori.md](docs/matrice-campi-obbligatori.md) |
 | PDF e JSON dei documenti | `DocumentExportService`, `GET /api/obligation-documents/{id}/export?format=pdf\|json` |
 | Tassonomia versionabile caricata a dati | `taxonomies/**/*.json`, `NormativeTaxonomyJsonImportService`, [docs/tassonomia.md](docs/tassonomia.md) |
+| Tassonomia di classificazione configurabile (DPCM 111/2025) e caratterizzazione facoltativa TC-ACN | `ClassificationPolicy`, `nis2.classification.taxonomies`, `IncidentCyberTagService`, `V9`, [docs/tassonomia.md](docs/tassonomia.md) |
 | Modifica tracciata dei dati dell'incidente | `IncidentService.update`, `IncidentChange` (storico append-only, `V7`, trigger `V8`), UI "Modifica dati" |
 | Riclassificazione tardiva con documenti immutabili | `IncidentClassificationService`, `ObligationDocumentVersion` (@Immutable, SHA-256), trigger `V3` |
 | ER, data dictionary, architettura, decisioni | [docs/](docs/) |
@@ -75,7 +76,7 @@ All'avvio vengono caricate automaticamente le tassonomie presenti in
 ./mvnw test
 ```
 
-60 test, nessuna dipendenza esterna. Producono anche:
+64 test, nessuna dipendenza esterna. Producono anche:
 
 - `target/scenario-traces/riclassificazione-tardiva.md`: traccia dello scenario
   con stato, identificativi di versione e hash dei documenti prima e dopo la

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import it.tesi.nis2.config.ClassificationPolicy;
 import it.tesi.nis2.dto.IncidentClassificationRequest;
 import it.tesi.nis2.dto.IncidentReclassificationRequest;
 import it.tesi.nis2.entity.Incident;
@@ -41,8 +42,10 @@ public class IncidentClassificationService {
     private final IncidentReclassificationRepository reclassificationRepository;
     private final ObligationDocumentRepository documentRepository;
     private final NormativeTaxonomyEntryRepository taxonomyEntryRepository;
+    private final ClassificationPolicy policy;
 
     public IncidentClassificationService(
+            ClassificationPolicy policy,
             IncidentRepository incidentRepository,
             IncidentClassificationRepository classificationRepository,
             IncidentReclassificationRepository reclassificationRepository,
@@ -54,6 +57,7 @@ public class IncidentClassificationService {
         this.reclassificationRepository = reclassificationRepository;
         this.documentRepository = documentRepository;
         this.taxonomyEntryRepository = taxonomyEntryRepository;
+        this.policy = policy;
     }
 
     @Transactional
@@ -183,6 +187,14 @@ public class IncidentClassificationService {
 
     /** Vincola la classificazione a una voce effettivamente presente nella tassonomia caricata. */
     private NormativeTaxonomyEntry resolveEntry(String taxonomyId, String entryCode) {
+
+        if (!policy.isAllowed(taxonomyId)) {
+            throw new ResponseStatusException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "La tassonomia " + taxonomyId + " non è ammessa per la classificazione; ammesse: "
+                    + String.join(", ", policy.allowedTaxonomies())
+            );
+        }
 
         List<NormativeTaxonomyEntry> matches = taxonomyEntryRepository
             .findByCategory_TaxonomyVersion_TaxonomyIdAndEntryCode(taxonomyId, entryCode);

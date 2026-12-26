@@ -7,5 +7,7 @@ public record NormativeTaxonomySummaryResponse(
         String title,
         String sourceDocument,
         LocalDate effectiveDate,
-        LocalDate acquiredAt
+        LocalDate acquiredAt,
+        // true se ammessa per la classificazione (nis2.classification.taxonomies)
+        boolean usableForClassification
 ) {}

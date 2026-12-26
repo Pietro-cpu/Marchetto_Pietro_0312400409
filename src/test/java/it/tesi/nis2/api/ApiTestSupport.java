@@ -32,7 +32,7 @@ import it.tesi.nis2.validation.ObligationField;
 @AutoConfigureMockMvc
 abstract class ApiTestSupport {
 
-    protected static final String TAXONOMY = "NIS-ESSENZIALI-2025";
+    protected static final String TAXONOMY = "DPCM-111-2025-ICP";
 
     @Autowired
     protected MockMvc mvc;

@@ -27,6 +27,8 @@ public record NormativeTaxonomyDetailResponse(
     public record EntryResponse(
             String entryCode,
             String description,
-            int sortOrder
+            int sortOrder,
+            // descrizione breve non ufficiale, se disponibile (taxonomies/summaries)
+            String summary
     ) {}
 }

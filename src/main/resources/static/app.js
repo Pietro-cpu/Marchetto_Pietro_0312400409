@@ -872,6 +872,7 @@ async function renderTab(incident, documents) {
         } else if (detail.tab === "classification") {
             content.innerHTML = await renderClassificationPanel(incident.id, incident.status === "CLOSED");
             await fillEntrySelects(content);
+            fillCyberEntries(content.querySelector("form[data-form=cyber-add]"));
         } else {
             content.innerHTML = await renderAudit(incident.id);
         }
@@ -923,6 +924,13 @@ $("incidentDetail").addEventListener("click", async event => {
 
             case "open-form":
                 Object.assign(state.detail, { sub: "form", docId: documentId, violations: null });
+                break;
+
+            case "cyber-remove":
+                await api("PUT", `/api/incidents/${incidentId}/cyber-tags`, {
+                    entryIds: (state.detail.cyberTags || []).filter(id => id !== button.dataset.entry)
+                });
+                toast("Attributo rimosso.", "info");
                 break;
 
             case "export":
@@ -1024,6 +1032,13 @@ $("incidentDetail").addEventListener("submit", async event => {
                 toast("Riclassificazione registrata. I documenti già trasmessi restano invariati.");
                 break;
 
+            case "cyber-add":
+                await api("PUT", `/api/incidents/${incidentId}/cyber-tags`, {
+                    entryIds: [...(state.detail.cyberTags || []), form.elements.cyberEntry.value]
+                });
+                toast("Attributo della Tassonomia Cyber ACN aggiunto.");
+                break;
+
             case "document":
                 await saveDraftFromForm(form);
                 state.detail.violations = null;
@@ -1041,6 +1056,9 @@ $("incidentDetail").addEventListener("submit", async event => {
 $("incidentDetail").addEventListener("change", async event => {
     if (event.target.name === "taxonomyId") {
         await fillEntrySelect(event.target.form);
+    }
+    if (event.target.name === "cyberPredicate") {
+        fillCyberEntries(event.target.form);
     }
 });
 
@@ -1189,7 +1207,7 @@ async function renderDocumentForm(documentId, violations) {
                             all'incidente e i campi del documento si compilano da soli.</span>
                     </div>
                     <div class="quick-classify-fields">
-                        ${taxonomyFields(taxonomies, "NIS-ESSENZIALI-2025")}
+                        ${taxonomyFields(taxonomies)}
                     </div>
                     <button type="submit">Assegna classificazione</button>
                 </form>`;
@@ -1295,12 +1313,15 @@ async function loadCategories(taxonomyId) {
     return categoriesCache[taxonomyId];
 }
 
+/** Solo le tassonomie ammesse per la classificazione (impostazione lato server). */
 function taxonomyFields(taxonomies, selected) {
+    const usable = taxonomies.filter(t => t.usableForClassification);
+    const single = usable.length === 1;
     return `
         <div class="field">
             <label>Tassonomia</label>
-            <select name="taxonomyId" required>
-                ${taxonomies.map(t => `<option value="${escapeHtml(t.taxonomyId)}"
+            <select name="taxonomyId" required ${single ? `class="single"` : ""}>
+                ${usable.map(t => `<option value="${escapeHtml(t.taxonomyId)}"
                     ${t.taxonomyId === selected ? "selected" : ""}>
                     ${escapeHtml(t.taxonomyId)} - ${escapeHtml(t.title)}</option>`).join("")}
             </select>
@@ -1309,7 +1330,7 @@ function taxonomyFields(taxonomies, selected) {
             <label>Voce della tassonomia</label>
             <select name="entryCode" required></select>
         </div>
-        <p class="entry-description"></p>`;
+        <div class="entry-description"></div>`;
 }
 
 async function fillEntrySelects(container) {
@@ -1326,12 +1347,93 @@ async function fillEntrySelect(form) {
     select.innerHTML = categories.map(category => `
         <optgroup label="${escapeHtml(category.name)}">
             ${category.entries.map(e => `<option value="${escapeHtml(e.entryCode)}"
-                data-description="${escapeHtml(e.description)}">${escapeHtml(e.entryCode)}</option>`).join("")}
+                data-summary="${escapeHtml(e.summary || "")}"
+                data-description="${escapeHtml(e.description)}">${escapeHtml(e.entryCode)}${e.summary
+                    ? " · " + escapeHtml(e.summary) : ""}</option>`).join("")}
         </optgroup>`).join("");
 
     const describe = () => {
         const option = select.selectedOptions[0];
-        form.querySelector(".entry-description").textContent = option ? option.dataset.description : "";
+        const box = form.querySelector(".entry-description");
+        box.innerHTML = !option ? "" : `
+            ${option.dataset.summary ? `<strong>${escapeHtml(option.dataset.summary)}</strong>` : ""}
+            <span class="official">Testo ufficiale: ${escapeHtml(option.dataset.description)}</span>`;
+    };
+    select.onchange = describe;
+    describe();
+}
+
+// ---------------------------------------------------------------------
+// Caratterizzazione facoltativa: Tassonomia Cyber ACN (TC-ACN)
+// ---------------------------------------------------------------------
+
+let cyberCatalogCache = null;
+
+async function loadCyberCatalog() {
+    if (!cyberCatalogCache) {
+        cyberCatalogCache = await api("GET", "/api/taxonomy/catalog");
+    }
+    return cyberCatalogCache;
+}
+
+async function renderCyberTags(incidentId, closed) {
+
+    const [catalog, tags] = await Promise.all([
+        loadCyberCatalog(),
+        api("GET", `/api/incidents/${incidentId}/cyber-tags`)
+    ]);
+    state.detail.cyberTags = tags.map(t => t.entryId);
+
+    const chips = tags.length === 0
+        ? `<p class="hint">Nessun attributo associato.</p>`
+        : `<ul class="cyber-tags">${tags.map(t => `
+            <li title="${escapeHtml(t.machineTag)}">
+                <span class="pred">${escapeHtml(t.predicateLabel)}</span>
+                <span>${escapeHtml(t.valueLabel)}</span>
+                ${closed ? "" : `<button type="button" class="chip-remove" data-action="cyber-remove"
+                    data-entry="${escapeHtml(t.entryId)}" aria-label="Rimuovi">×</button>`}
+            </li>`).join("")}</ul>`;
+
+    const form = closed ? "" : `
+        <form data-form="cyber-add" class="cyber-add">
+            <div class="field">
+                <label>Dimensione (predicato)</label>
+                <select name="cyberPredicate">
+                    ${catalog.predicates.map(p => `<option value="${escapeHtml(p.value)}">
+                        ${escapeHtml(p.label)} (${p.entries.length})</option>`).join("")}
+                </select>
+            </div>
+            <div class="field">
+                <label>Valore</label>
+                <select name="cyberEntry" required></select>
+            </div>
+            <button type="submit" class="ghost">Aggiungi attributo</button>
+            <div class="entry-description cyber-description"></div>
+        </form>`;
+
+    return `
+        <div class="cyber-section">
+            <h4>Caratterizzazione con la Tassonomia Cyber ACN <span class="badge">facoltativa</span></h4>
+            <p class="hint">Attributi descrittivi dell'evento (tipo di minaccia, impatto, causa, asset coinvolti…)
+               dalla TC-ACN (file JSON in formato MISP, versione del file ${escapeHtml(catalog.sourceVersion ?? "—")}). Non sostituiscono la
+               classificazione: compaiono come machinetag nel campo facoltativo di notifica e relazione finale.</p>
+            ${chips}
+            ${form}
+        </div>`;
+}
+
+function fillCyberEntries(form) {
+    const catalog = cyberCatalogCache;
+    if (!catalog || !form) return;
+    const predicate = catalog.predicates.find(p => p.value === form.elements.cyberPredicate.value);
+    const select = form.elements.cyberEntry;
+    const taken = new Set(state.detail.cyberTags || []);
+    select.innerHTML = (predicate?.entries || []).map(e => `<option value="${escapeHtml(e.id)}"
+        ${taken.has(e.id) ? "disabled" : ""}
+        data-description="${escapeHtml(e.description || "")}">${escapeHtml(e.label)}</option>`).join("");
+    const describe = () => {
+        const option = select.selectedOptions[0];
+        form.querySelector(".cyber-description").textContent = option?.dataset.description || "";
     };
     select.onchange = describe;
     describe();
@@ -1349,7 +1451,7 @@ async function renderClassificationPanel(incidentId, closed = false) {
     }
 
     const history = await api("GET", `/api/incidents/${incidentId}/reclassifications`);
-    const preferred = current?.taxonomyId || "NIS-ESSENZIALI-2025";
+    const preferred = current?.taxonomyId;
 
     const left = !current
         ? `<h4 style="margin-top:0">Assegna la classificazione</h4>
@@ -1398,7 +1500,8 @@ async function renderClassificationPanel(incidentId, closed = false) {
         <div class="two-col">
             <div>${left}</div>
             <div><h4 style="margin-top:0">Storico delle riclassificazioni</h4>${timeline}</div>
-        </div>`;
+        </div>
+        ${await renderCyberTags(incidentId, closed)}`;
 }
 
 // ---------------------------------------------------------------------
@@ -1610,11 +1713,14 @@ async function loadTaxonomyView() {
             ]);
 
             const entries = categories.flatMap(c => c.entries.map(e => `
-                <li><strong>${escapeHtml(e.entryCode)}</strong>${escapeHtml(e.description)}</li>`)).join("");
+                <li><strong>${escapeHtml(e.entryCode)}</strong>${e.summary
+                    ? `<em>${escapeHtml(e.summary)}</em><br>` : ""}${escapeHtml(e.description)}</li>`)).join("");
 
             return `
-                <div class="card taxonomy-card">
+                <div class="card taxonomy-card ${t.usableForClassification ? "usable" : ""}">
                     ${badge(t.taxonomyId, "violet")}
+                    ${t.usableForClassification ? badge("usata per la classificazione", "ok")
+                        : badge("solo consultazione", "")}
                     <h3>${escapeHtml(t.title)}</h3>
                     <dl>
                         <dt>Atto</dt><dd>${escapeHtml(t.sourceDocument)}</dd>

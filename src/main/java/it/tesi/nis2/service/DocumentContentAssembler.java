@@ -33,10 +33,13 @@ public class DocumentContentAssembler {
 
     private final IncidentClassificationRepository classificationRepository;
     private final IncidentReclassificationRepository reclassificationRepository;
+    private final IncidentCyberTagService cyberTagService;
 
     public DocumentContentAssembler(
             IncidentClassificationRepository classificationRepository,
-            IncidentReclassificationRepository reclassificationRepository) {
+            IncidentReclassificationRepository reclassificationRepository,
+            IncidentCyberTagService cyberTagService) {
+        this.cyberTagService = cyberTagService;
         this.classificationRepository = classificationRepository;
         this.reclassificationRepository = reclassificationRepository;
     }
@@ -158,6 +161,8 @@ public class DocumentContentAssembler {
             values.put(ObligationField.TAXONOMY_ENTRY_DESCRIPTION.getKey(),
                 c.getDescriptionSnapshot());
         });
+
+        values.put(ObligationField.CYBER_TAGS.getKey(), cyberTagService.machineTags(incident.getId()));
 
         return values;
     }

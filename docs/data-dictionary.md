@@ -2,9 +2,9 @@
 
 > Generato dai metadati del database dopo l'applicazione delle migrazioni Flyway
 > (`SchemaDocumentationTest`): non modificare a mano. Le descrizioni provengono
-> dai commenti SQL delle migrazioni `V4__comments.sql`, `V5__soglie_percentuali.sql`, `V6__laboratorio_analisi.sql` e `V7__incident_changes.sql`.
+> dai commenti SQL delle migrazioni `V4__comments.sql`, `V5__soglie_percentuali.sql`, `V6__laboratorio_analisi.sql`, `V7__incident_changes.sql` e `V9__incident_cyber_tags.sql`.
 
-Tabelle: 14
+Tabelle: 15
 
 ## `incident_changes`
 
@@ -33,6 +33,17 @@ Classificazione corrente dell'incidente (una per incidente)
 | `entry_code` | varchar(255) | no |  | Codice della voce assegnata |
 | `description_snapshot` | text | sì |  | Testo della voce copiato dalla tassonomia al momento della classificazione |
 | `classified_at` | timestamptz | no |  | Momento dell'ultima (ri)classificazione |
+
+## `incident_cyber_tags`
+
+Attributi facoltativi della Tassonomia Cyber ACN associati all'incidente
+
+| Colonna | Tipo | Null | Chiave | Descrizione |
+|---|---|:-:|---|---|
+| `id` | uuid | no | PK | Identificativo dell'associazione |
+| `incident_id` | uuid | no | FK → incidents | Incidente caratterizzato |
+| `taxonomy_entry_id` | uuid | no | FK → taxonomy_entries | Valore della TC-ACN (predicato e valore, tabella taxonomy_entries) |
+| `tagged_at` | timestamptz | no |  | Momento in cui l'attributo è stato associato |
 
 ## `incident_reclassifications`
 
