@@ -4,13 +4,24 @@
 // NIS2 Incident Management - interfaccia web
 // Tutta la logica di dominio (soglie, campi obbligatori, termini) è lato
 // server: la UI mostra ciò che l'API restituisce e non duplica regole.
+// La navigazione è a viste, guidata dall'hash dell'URL:
+//   #dashboard  #incidenti  #incidente/{id}/{scheda}  #nuovo
+//   #soglie     #tassonomie #matrice
 // =====================================================================
 
 const OBLIGATION_LABELS = {
-    PRE_NOTIFICATION: "Pre-notifica (24 ore)",
-    NOTIFICATION_72H: "Notifica (72 ore)",
-    FINAL_REPORT: "Relazione finale (1 mese)"
+    PRE_NOTIFICATION: "Pre-notifica",
+    NOTIFICATION_72H: "Notifica",
+    FINAL_REPORT: "Relazione finale"
 };
+
+const OBLIGATION_TERMS = {
+    PRE_NOTIFICATION: "entro 24 ore",
+    NOTIFICATION_72H: "entro 72 ore",
+    FINAL_REPORT: "entro 1 mese dalla notifica"
+};
+
+const OBLIGATION_ORDER = ["PRE_NOTIFICATION", "NOTIFICATION_72H", "FINAL_REPORT"];
 
 const DOCUMENT_STATUS = {
     DRAFT: ["Bozza", "warn"],
@@ -24,20 +35,46 @@ const INCIDENT_STATUS = {
     CLOSED: ["Chiuso", "ok"]
 };
 
+const SERVICE_LABELS = {
+    CUP: "CUP - prenotazioni",
+    SISTEMI_CLINICI: "Sistemi clinici (CCE)",
+    IAM: "IAM - identità e accessi"
+};
+
+const SERVICE_BASE = {
+    CUP: "utenti medi giornalieri del servizio",
+    SISTEMI_CLINICI: "operatori sanitari abilitati",
+    IAM: "account attivi del personale"
+};
+
 const SOURCE_LABELS = {
     INCIDENT: "dalla scheda incidente",
     CLASSIFICATION: "dalla classificazione",
     OPERATOR: ""
 };
 
+const VIEW_TITLES = {
+    dashboard: ["Panoramica", "Stato degli incidenti e scadenze verso il CSIRT Italia"],
+    incidenti: ["Incidenti", "Tutti gli incidenti registrati"],
+    incidente: ["Dettaglio incidente", "Valutazione, classificazione e adempimenti"],
+    nuovo: ["Nuovo incidente", "Registra un evento e valutane la significatività"],
+    soglie: ["Soglie di significatività", "Criteri che attivano il flusso di notifica, per servizio critico"],
+    tassonomie: ["Tassonomie ACN", "Versioni caricate, data di acquisizione e conteggi"],
+    matrice: ["Matrice dei campi", "Campi obbligatori e facoltativi per ciascun adempimento"]
+};
+
 // Campi di testo brevi (input su una riga); gli altri TEXT usano textarea
 const SHORT_TEXT_FIELDS = ["contactName", "contactPhone", "taxonomyId", "taxonomyEntryCode",
     "incidentTitle", "affectedService"];
 
-const incidentList = document.getElementById("incidentList");
-
-// Pannello aperto per ciascun incidente, per ripristinarlo dopo un aggiornamento
-const openPanels = {};
+const state = {
+    incidents: [],
+    rules: {},
+    evaluations: {},       // ultimo esito di valutazione per incidente (dettaglio dei criteri)
+    filter: "ALL",
+    search: "",
+    detail: null           // { id, tab, sub, docId, violations }
+};
 
 let taxonomiesCache = null;
 const categoriesCache = {};
@@ -80,6 +117,8 @@ async function api(method, url, body) {
     return data;
 }
 
+const $ = id => document.getElementById(id);
+
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
@@ -87,20 +126,24 @@ function escapeHtml(value) {
 }
 
 function formatDate(value) {
-    if (!value) {
-        return "—";
-    }
-    return new Date(value).toLocaleString("it-IT", {
-        dateStyle: "short", timeStyle: "short"
-    });
+    if (!value) return "—";
+    return new Date(value).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
 }
 
-function badge(text, kind = "") {
-    return `<span class="badge ${kind}">${escapeHtml(text)}</span>`;
+function formatNumber(value) {
+    return value === null || value === undefined ? "—" : Number(value).toLocaleString("it-IT");
+}
+
+function badge(text, kind = "", dot = false) {
+    return `<span class="badge ${kind} ${dot ? "dot" : ""}">${escapeHtml(text)}</span>`;
+}
+
+function serviceLabel(service) {
+    return SERVICE_LABELS[service] || service;
 }
 
 function toast(html, type = "success") {
-    const box = document.getElementById("toast");
+    const box = $("toast");
     box.innerHTML = `<div class="${type}">${html}</div>`;
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => { box.innerHTML = ""; }, type === "error" ? 12000 : 5000);
@@ -122,194 +165,562 @@ function describeError(error) {
             `<li>${escapeHtml(k)}: ${escapeHtml(v)}</li>`).join("") + "</ul>";
     }
 
-    if (problem.evaluation) {
-        html += "<br>" + describeEvaluation(problem.evaluation);
-    }
-
     return html;
-}
-
-function describeEvaluation(e) {
-    const mark = ok => ok ? "raggiunta" : "non raggiunta";
-    return `Durata ${e.outageMinutes} min (soglia ${e.outageThresholdMinutes}: ${mark(e.outageThresholdReached)}),
-            utenti ${e.affectedUsers} (soglia ${e.affectedUsersThreshold}: ${mark(e.affectedUsersThresholdReached)}),
-            perdita di riservatezza: ${e.confidentialityBreachTriggered ? "criterio attivato" : "no"}.`;
 }
 
 function showError(error) {
     toast(describeError(error), "error");
 }
 
+/** Tempo residuo rispetto a un termine: testo e livello (ok, soon, expired). */
+function remaining(dueAt) {
+
+    const ms = new Date(dueAt).getTime() - Date.now();
+    const abs = Math.abs(ms);
+    const days = Math.floor(abs / 86400000);
+    const hours = Math.floor((abs % 86400000) / 3600000);
+    const minutes = Math.floor((abs % 3600000) / 60000);
+
+    let text = days > 0 ? `${days}g ${hours}h` : hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+    text = ms < 0 ? `scaduto da ${text}` : `mancano ${text}`;
+
+    const level = ms < 0 ? "expired" : ms < 6 * 3600000 ? "soon" : "ok";
+    return { text, level };
+}
+
+function countdown(dueAt) {
+    const r = remaining(dueAt);
+    return `<span class="countdown ${r.level}" data-due="${escapeHtml(dueAt)}">${r.text}</span>`;
+}
+
+// I conti alla rovescia si aggiornano ogni 30 secondi
+setInterval(() => {
+    document.querySelectorAll("[data-due]").forEach(el => {
+        const r = remaining(el.dataset.due);
+        el.textContent = r.text;
+        el.className = "countdown " + r.level;
+    });
+}, 30000);
+
+// ---------------------------------------------------------------------
+// Navigazione
+// ---------------------------------------------------------------------
+
+function parseHash() {
+    const parts = (location.hash.replace(/^#/, "") || "dashboard").split("/");
+    return { view: parts[0], id: parts[1], tab: parts[2] };
+}
+
+async function route() {
+
+    const { view, id, tab } = parseHash();
+    const name = VIEW_TITLES[view] ? view : "dashboard";
+
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+    document.querySelectorAll(".sidebar nav a").forEach(a => {
+        const target = a.dataset.view;
+        a.classList.toggle("active", target === name || (name === "incidente" && target === "incidenti"));
+    });
+
+    const [title, subtitle] = VIEW_TITLES[name];
+    $("viewTitle").textContent = title;
+    $("viewSubtitle").textContent = subtitle;
+    window.scrollTo({ top: 0 });
+
+    switch (name) {
+        case "dashboard": await loadIncidents(); await renderDashboard(); break;
+        case "incidenti": await loadIncidents(); renderIncidentList(); break;
+        case "incidente":
+            if (!state.detail || state.detail.id !== id) {
+                state.detail = { id, tab: tab || "documents" };
+            } else if (tab) {
+                state.detail.tab = tab;
+            }
+            await renderDetail();
+            break;
+        case "nuovo": prepareIncidentForm(); break;
+        case "soglie": await loadSignificanceRules(); break;
+        case "tassonomie": await loadTaxonomyView(); break;
+        case "matrice": await loadMatrix(); break;
+    }
+}
+
+window.addEventListener("hashchange", route);
+
+function openIncident(id, tab = "documents") {
+    state.detail = { id, tab };
+    const hash = `#incidente/${id}/${tab}`;
+    if (location.hash === hash) {
+        renderDetail();
+    } else {
+        location.hash = hash;
+    }
+}
+
+// ---------------------------------------------------------------------
+// Incidenti: caricamento, panoramica, elenco
+// ---------------------------------------------------------------------
+
+async function loadIncidents() {
+
+    try {
+        state.incidents = await api("GET", "/api/incidents");
+    } catch (error) {
+        state.incidents = [];
+        showError(error);
+    }
+
+    state.incidents.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    const count = status => state.incidents.filter(i => i.status === status).length;
+    $("totalIncidents").textContent = state.incidents.length;
+    $("openIncidents").textContent = count("OPEN");
+    $("assessmentIncidents").textContent = count("UNDER_ASSESSMENT");
+    $("closedIncidents").textContent = count("CLOSED");
+    $("navIncidentCount").textContent = state.incidents.length || "";
+}
+
+function significanceBadge(incident) {
+    if (incident.significant === true) return badge("Significativo", "bad", true);
+    if (incident.significant === false) return badge("Sotto soglia", "ok", true);
+    return badge("Da valutare", "", true);
+}
+
+function statusBadge(status) {
+    const [text, kind] = INCIDENT_STATUS[status] || [status, ""];
+    return badge(text, kind);
+}
+
+function incidentTable(incidents) {
+
+    if (incidents.length === 0) {
+        return `<p class="empty">Nessun incidente. <a href="#nuovo">Registra il primo incidente</a>.</p>`;
+    }
+
+    return `
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Incidente</th><th>Servizio</th><th>Presa di conoscenza</th>
+                <th>Significatività</th><th>Stato</th></tr></thead>
+            <tbody>
+            ${incidents.map(i => `
+                <tr class="clickable" data-open="${escapeHtml(i.id)}">
+                    <td class="cell-title"><strong>${escapeHtml(i.title)}</strong>
+                        <small>${formatNumber(i.outageMinutes)} min · ${formatNumber(i.affectedUsers)} utenti</small></td>
+                    <td>${escapeHtml(serviceLabel(i.affectedService))}</td>
+                    <td>${formatDate(i.awareAt)}</td>
+                    <td>${significanceBadge(i)}</td>
+                    <td>${statusBadge(i.status)}</td>
+                </tr>`).join("")}
+            </tbody>
+        </table>
+        </div>`;
+}
+
+async function renderDashboard() {
+
+    $("recentIncidents").innerHTML = incidentTable(state.incidents.slice(0, 5));
+
+    const active = state.incidents.filter(i => i.status === "UNDER_ASSESSMENT");
+    const pending = [];
+
+    await Promise.all(active.map(async incident => {
+        try {
+            const documents = await api("GET", `/api/incidents/${incident.id}/obligation-documents`);
+            documents
+                .filter(d => d.status !== "TRANSMITTED" && d.dueAt)
+                .forEach(d => pending.push({ incident, document: d }));
+        } catch (error) {
+            // un incidente non leggibile non blocca la panoramica
+        }
+    }));
+
+    pending.sort((a, b) => a.document.dueAt.localeCompare(b.document.dueAt));
+
+    $("deadlineList").innerHTML = pending.length === 0
+        ? `<p class="empty">Nessun adempimento in scadenza.</p>`
+        : pending.map(({ incident, document }) => {
+            const r = remaining(document.dueAt);
+            return `
+                <a class="deadline ${r.level === "ok" ? "" : r.level}" href="#incidente/${escapeHtml(incident.id)}/documents">
+                    <div>
+                        <strong>${OBLIGATION_LABELS[document.obligationType]}</strong>
+                        ${badge(DOCUMENT_STATUS[document.status][0], DOCUMENT_STATUS[document.status][1])}
+                        <small>${escapeHtml(incident.title)} · termine ${formatDate(document.dueAt)}</small>
+                    </div>
+                    ${countdown(document.dueAt)}
+                </a>`;
+        }).join("");
+}
+
+function renderIncidentList() {
+
+    const search = state.search.toLowerCase();
+    const incidents = state.incidents.filter(i =>
+        (state.filter === "ALL" || i.status === state.filter)
+        && (!search || i.title.toLowerCase().includes(search)));
+
+    $("incidentList").innerHTML = incidentTable(incidents);
+}
+
+document.addEventListener("click", event => {
+    const row = event.target.closest("[data-open]");
+    if (row) openIncident(row.dataset.open);
+});
+
+$("statusFilters").addEventListener("click", event => {
+    const chip = event.target.closest("[data-filter]");
+    if (!chip) return;
+    state.filter = chip.dataset.filter;
+    document.querySelectorAll("#statusFilters .chip").forEach(c => c.classList.toggle("active", c === chip));
+    renderIncidentList();
+});
+
+$("incidentSearch").addEventListener("input", event => {
+    state.search = event.target.value;
+    renderIncidentList();
+});
+
+$("loadIncidents").addEventListener("click", async () => {
+    await loadIncidents();
+    renderIncidentList();
+});
+
 // ---------------------------------------------------------------------
 // Registrazione incidente
 // ---------------------------------------------------------------------
 
+function toLocalInput(date) {
+    const pad = n => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+async function prepareIncidentForm() {
+
+    const now = new Date();
+    if (!$("detectedAt").value) $("detectedAt").value = toLocalInput(now);
+    if (!$("awareAt").value) $("awareAt").value = toLocalInput(now);
+
+    if (Object.keys(state.rules).length === 0) {
+        try {
+            (await api("GET", "/api/significance-rules")).forEach(r => { state.rules[r.affectedService] = r; });
+        } catch (error) {
+            // l'anteprima delle soglie è solo informativa
+        }
+    }
+    updateThresholdPreview();
+}
+
+/** Mostra, solo a titolo informativo, le soglie del servizio scelto. Decide il server. */
+function updateThresholdPreview() {
+
+    const service = document.querySelector("input[name=affectedService]:checked")?.value;
+    const rule = state.rules[service];
+    const box = $("thresholdPreview");
+
+    if (!rule) {
+        box.hidden = true;
+        return;
+    }
+
+    const users = Number($("affectedUsers").value || 0);
+    const percent = rule.servedUsers ? (users * 100 / rule.servedUsers) : 0;
+
+    box.hidden = false;
+    box.innerHTML = `
+        <strong>Soglie per ${escapeHtml(serviceLabel(service))}:</strong>
+        durata ≥ ${rule.outageThresholdMinutes} min <strong>e</strong>
+        utenti ≥ ${rule.affectedUsersThresholdPercent}% di ${formatNumber(rule.servedUsers)}
+        (${escapeHtml(SERVICE_BASE[service])}) = ${formatNumber(rule.minimumAffectedUsers)} utenti;
+        oppure perdita di riservatezza o di integrità confermata.
+        <br><span class="hint">Utenti inseriti: ${formatNumber(users)} =
+        ${percent.toLocaleString("it-IT", { maximumFractionDigits: 2 })}% del bacino.
+        La valutazione la esegue il sistema dopo la registrazione.</span>`;
+}
+
+$("servicePicker").addEventListener("change", updateThresholdPreview);
+$("affectedUsers").addEventListener("input", updateThresholdPreview);
+
 function optionalBoolean(id) {
-    const value = document.getElementById(id).value;
+    const value = $(id).value;
     return value === "" ? null : value === "true";
 }
 
-document.getElementById("incidentForm").addEventListener("submit", async event => {
+function markInvalid(element, message) {
+    const field = element.closest(".field");
+    field.classList.add("invalid");
+    field.insertAdjacentHTML("beforeend", `<span class="field-error">${escapeHtml(message)}</span>`);
+}
+
+function clearInvalid(form) {
+    form.querySelectorAll(".field.invalid").forEach(f => f.classList.remove("invalid"));
+    form.querySelectorAll(".field-error").forEach(e => e.remove());
+}
+
+$("incidentForm").addEventListener("submit", async event => {
 
     event.preventDefault();
+    const form = event.target;
+    clearInvalid(form);
 
-    const value = id => document.getElementById(id).value;
+    // Controllo di compilazione lato client (la validazione vera è lato server)
+    let valid = true;
+    for (const id of ["title", "description", "detectedAt", "awareAt", "outageMinutes", "affectedUsers"]) {
+        if ($(id).value.trim() === "") {
+            markInvalid($(id), "Campo obbligatorio");
+            valid = false;
+        }
+    }
+    const service = form.querySelector("input[name=affectedService]:checked");
+    if (!service) {
+        markInvalid($("servicePicker"), "Seleziona il servizio coinvolto");
+        valid = false;
+    }
+    if (!valid) return;
 
     const incident = {
-        title: value("title"),
-        description: value("description"),
-        affectedService: value("affectedService"),
-        detectedAt: new Date(value("detectedAt")).toISOString(),
-        awareAt: new Date(value("awareAt")).toISOString(),
-        outageMinutes: Number(value("outageMinutes")),
-        affectedUsers: Number(value("affectedUsers")),
+        title: $("title").value.trim(),
+        description: $("description").value.trim(),
+        affectedService: service.value,
+        detectedAt: new Date($("detectedAt").value).toISOString(),
+        awareAt: new Date($("awareAt").value).toISOString(),
+        outageMinutes: Number($("outageMinutes").value),
+        affectedUsers: Number($("affectedUsers").value),
         confidentialityImpact: optionalBoolean("confidentialityImpact"),
         integrityImpact: optionalBoolean("integrityImpact"),
         availabilityImpact: optionalBoolean("availabilityImpact")
     };
 
     try {
-        await api("POST", "/api/incidents", incident);
-        toast("Incidente registrato. Valutane la significatività dall'elenco.");
-        event.target.reset();
-        await loadIncidents();
-        document.getElementById("incidenti").scrollIntoView({ behavior: "smooth" });
+        const created = await api("POST", "/api/incidents", incident);
+        toast("Incidente registrato. Ora valutane la significatività.");
+        form.reset();
+        $("thresholdPreview").hidden = true;
+        openIncident(created.id);
     } catch (error) {
+        const errors = error.problem?.errors || {};
+        Object.entries(errors).forEach(([key, message]) => {
+            if ($(key)) markInvalid($(key), message);
+        });
         showError(error);
     }
 });
 
 // ---------------------------------------------------------------------
-// Elenco incidenti
+// Dettaglio incidente
 // ---------------------------------------------------------------------
 
-document.getElementById("loadIncidents").addEventListener("click", loadIncidents);
+async function renderDetail() {
 
-async function loadIncidents() {
+    const container = $("incidentDetail");
+    const { id } = state.detail;
 
-    let incidents;
+    let incident, documents, classification = null;
 
     try {
-        incidents = await api("GET", "/api/incidents");
+        [incident, documents] = await Promise.all([
+            api("GET", `/api/incidents/${id}`),
+            api("GET", `/api/incidents/${id}/obligation-documents`)
+        ]);
     } catch (error) {
-        incidentList.textContent = "Errore: " + error.message;
+        container.innerHTML = `<div class="card"><div class="alert error">${describeError(error)}</div>
+            <a href="#incidenti" class="btn ghost">← Torna agli incidenti</a></div>`;
         return;
     }
 
-    const count = status => incidents.filter(i => i.status === status).length;
-    document.getElementById("totalIncidents").textContent = incidents.length;
-    document.getElementById("openIncidents").textContent = count("OPEN");
-    document.getElementById("assessmentIncidents").textContent = count("UNDER_ASSESSMENT");
-    document.getElementById("closedIncidents").textContent = count("CLOSED");
-
-    if (incidents.length === 0) {
-        incidentList.innerHTML = "<p>Nessun incidente registrato.</p>";
-        return;
+    try {
+        classification = await api("GET", `/api/incidents/${id}/classification`);
+    } catch (error) {
+        if (error.status !== 404) showError(error);
     }
 
-    incidents.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    incidentList.innerHTML = incidents.map(renderIncidentCard).join("");
-
-    for (const [incidentId, panel] of Object.entries(openPanels)) {
-        if (document.getElementById("panel-" + incidentId)) {
-            await openPanel(incidentId, panel.name, panel.arg);
-        }
+    if (Object.keys(state.rules).length === 0) {
+        try {
+            (await api("GET", "/api/significance-rules")).forEach(r => { state.rules[r.affectedService] = r; });
+        } catch (error) { /* informativo */ }
     }
+
+    $("viewTitle").textContent = incident.title;
+
+    container.innerHTML = `
+        <a href="#incidenti" class="back">← Tutti gli incidenti</a>
+        ${renderDetailHead(incident, documents, classification)}
+        ${renderSignificanceCard(incident, documents)}
+        ${documents.length > 0 ? renderStepper(documents) : ""}
+        <div class="card" id="detailTabs">
+            <div class="tabs">
+                ${[["documents", "Adempimenti"], ["classification", "Classificazione"], ["audit", "Traccia e versioni"]]
+                    .map(([key, label]) => `<button type="button" data-tab="${key}"
+                        class="${state.detail.tab === key ? "active" : ""}">${label}</button>`).join("")}
+            </div>
+            <div id="tabContent"><p class="empty">Caricamento…</p></div>
+        </div>`;
+
+    await renderTab(incident, documents);
 }
 
-function renderIncidentCard(incident) {
+function renderDetailHead(incident, documents, classification) {
 
-    const id = escapeHtml(incident.id);
-    const [statusText, statusKind] = INCIDENT_STATUS[incident.status] || [incident.status, ""];
+    const rule = state.rules[incident.affectedService];
+    const percent = rule && rule.servedUsers
+        ? ` <span class="hint">(${(incident.affectedUsers * 100 / rule.servedUsers)
+            .toLocaleString("it-IT", { maximumFractionDigits: 2 })}%)</span>` : "";
 
-    let significance = badge("Significatività da valutare");
-    if (incident.significant === true) significance = badge("Significativo", "bad");
-    if (incident.significant === false) significance = badge("Sotto soglia", "ok");
+    const rid = [["R", incident.confidentialityImpact, "Riservatezza"],
+                 ["I", incident.integrityImpact, "Integrità"],
+                 ["D", incident.availabilityImpact, "Disponibilità"]]
+        .map(([k, v, title]) => `<span class="${v === true ? "yes" : v === false ? "no" : ""}"
+            title="${title}: ${v === null ? "non valutata" : v ? "compromessa" : "non compromessa"}">${k}</span>`).join("");
 
-    const impacts = [
-        ["R", incident.confidentialityImpact],
-        ["I", incident.integrityImpact],
-        ["D", incident.availabilityImpact]
-    ].map(([k, v]) => `${k}:${v === null ? "?" : v ? "sì" : "no"}`).join(" ");
+    const canEvaluate = incident.status !== "CLOSED";
+    const canActivate = documents.length === 0;
 
     return `
-        <div class="incident-card">
-            <h3>${escapeHtml(incident.title)}</h3>
-            <div class="meta">
-                ${badge(statusText, statusKind)} ${significance}
-                <span><strong>Servizio:</strong> ${escapeHtml(incident.affectedService)}</span>
-                <span><strong>Conoscenza:</strong> ${formatDate(incident.awareAt)}</span>
-                <span><strong>Durata:</strong> ${escapeHtml(incident.outageMinutes)} min</span>
-                <span><strong>Utenti:</strong> ${escapeHtml(incident.affectedUsers)}</span>
-                <span><strong>Impatto RID:</strong> ${impacts}</span>
+        <div class="card">
+            <div class="detail-head">
+                <div>
+                    <h2>${escapeHtml(incident.title)}</h2>
+                    <div class="badges">
+                        ${statusBadge(incident.status)} ${significanceBadge(incident)}
+                        ${classification ? badge(classification.entryCode, "violet") : ""}
+                    </div>
+                    <p>${escapeHtml(incident.description)}</p>
+                </div>
+                <div class="detail-actions">
+                    ${canEvaluate ? `<button type="button" class="ghost" data-action="evaluate">
+                        ${incident.significant === null ? "Valuta significatività" : "Rivaluta"}</button>` : ""}
+                    ${canActivate ? `<button type="button" data-action="activate">Attiva flusso di notifica</button>` : ""}
+                </div>
             </div>
-            <p>${escapeHtml(incident.description)}</p>
-            <div class="actions">
-                <button type="button" class="small" data-action="evaluate" data-incident="${id}">
-                    Valuta significatività</button>
-                <button type="button" class="small" data-action="activate" data-incident="${id}">
-                    Attiva flusso di notifica</button>
-                <button type="button" class="small secondary" data-action="panel"
-                    data-panel="classification" data-incident="${id}">Classificazione</button>
-                <button type="button" class="small secondary" data-action="panel"
-                    data-panel="documents" data-incident="${id}">Adempimenti</button>
-                <button type="button" class="small secondary" data-action="panel"
-                    data-panel="audit" data-incident="${id}">Traccia</button>
+            <div class="facts">
+                <div class="fact"><span>Servizio</span><strong>${escapeHtml(serviceLabel(incident.affectedService))}</strong></div>
+                <div class="fact"><span>Rilevamento</span><strong>${formatDate(incident.detectedAt)}</strong></div>
+                <div class="fact"><span>Presa di conoscenza</span><strong>${formatDate(incident.awareAt)}</strong></div>
+                <div class="fact"><span>Interruzione</span><strong>${formatNumber(incident.outageMinutes)} min</strong></div>
+                <div class="fact"><span>Utenti impattati</span><strong>${formatNumber(incident.affectedUsers)}</strong>${percent}</div>
+                <div class="fact"><span>Impatto RID</span><span class="rid">${rid}</span></div>
             </div>
-            <div id="panel-${id}"></div>
         </div>`;
 }
 
-// ---------------------------------------------------------------------
-// Gestione dei pannelli e delle azioni (event delegation)
-// ---------------------------------------------------------------------
+function renderSignificanceCard(incident, documents) {
 
-async function openPanel(incidentId, name, arg) {
+    const evaluation = state.evaluations[incident.id];
 
-    const container = document.getElementById("panel-" + incidentId);
-    if (!container) return;
+    if (!evaluation) {
+        if (incident.significant === null) {
+            return `<div class="card"><div class="verdict unknown">Significatività non ancora valutata.
+                Premi "Valuta significatività" per applicare le soglie del servizio.</div></div>`;
+        }
+        if (documents.length > 0) return "";
+        return `<div class="card"><div class="verdict ${incident.significant ? "yes" : "no"}">
+            ${incident.significant
+                ? "Incidente significativo: puoi attivare il flusso di notifica."
+                : "Incidente sotto soglia: il flusso di notifica non si attiva."}
+            <span class="hint">Valutato il ${formatDate(incident.significanceEvaluatedAt)}</span></div></div>`;
+    }
 
-    openPanels[incidentId] = { name, arg };
-    container.innerHTML = `<div class="panel">Caricamento...</div>`;
+    const e = evaluation;
+    const criterion = (met, title, detail) => `
+        <div class="criterion ${met ? "met" : ""}">
+            <span class="mark">${met ? "✓" : "–"}</span>
+            <div><strong>${title}</strong><small>${detail}</small></div>
+        </div>`;
+
+    return `
+        <div class="card">
+            <div class="card-header"><h2>Valutazione di significatività</h2>
+                <span class="hint">${escapeHtml(serviceLabel(e.affectedService))}</span></div>
+            <div class="verdict ${e.significant ? "yes" : "no"}">${escapeHtml(e.message)}</div>
+            <div class="criteria">
+                ${criterion(e.outageThresholdReached, "Durata",
+                    `${formatNumber(e.outageMinutes)} min su soglia ${formatNumber(e.outageThresholdMinutes)} min`)}
+                <span class="and-sep">E</span>
+                ${criterion(e.affectedUsersThresholdReached, "Utenti impattati",
+                    `${formatNumber(e.affectedUsers)} = ${e.affectedUsersPercent.toLocaleString("it-IT")}%
+                     su soglia ${e.affectedUsersThresholdPercent}% (${formatNumber(e.minimumAffectedUsers)} utenti)`)}
+                <span class="and-sep">O</span>
+                ${criterion(e.confidentialityBreachTriggered, "Perdita di riservatezza", "criterio indipendente")}
+                <span class="and-sep">O</span>
+                ${criterion(e.integrityBreachTriggered, "Perdita di integrità", "criterio indipendente")}
+            </div>
+        </div>`;
+}
+
+function renderStepper(documents) {
+
+    const byType = Object.fromEntries(documents.map(d => [d.obligationType, d]));
+    const firstOpen = OBLIGATION_ORDER.find(t => byType[t] && byType[t].status !== "TRANSMITTED");
+
+    const steps = OBLIGATION_ORDER.map((type, index) => {
+        const d = byType[type];
+        if (!d) return "";
+
+        const done = d.status === "TRANSMITTED";
+        const current = type === firstOpen;
+        const cls = done ? "done" : current && d.overdue ? "late" : current ? "current" : "";
+
+        let meta;
+        if (done) {
+            meta = `trasmessa il ${formatDate(d.transmittedAt)}${d.transmittedLate ? " " + badge("in ritardo", "bad") : ""}`;
+        } else if (d.dueAt) {
+            meta = `${countdown(d.dueAt)}<br>termine ${formatDate(d.dueAt)}`;
+        } else {
+            meta = "il termine decorre dalla trasmissione della notifica";
+        }
+
+        return `
+            <div class="step ${cls}">
+                <div class="step-circle">${done ? "✓" : index + 1}</div>
+                <div class="step-title">${OBLIGATION_LABELS[type]}
+                    ${badge(DOCUMENT_STATUS[d.status][0], DOCUMENT_STATUS[d.status][1])}</div>
+                <div class="step-meta">${OBLIGATION_TERMS[type]}<br>${meta}</div>
+            </div>`;
+    }).join("");
+
+    return `<div class="card"><div class="stepper">${steps}</div></div>`;
+}
+
+async function renderTab(incident, documents) {
+
+    const content = $("tabContent");
+    const detail = state.detail;
 
     try {
-        switch (name) {
-            case "classification":
-                container.innerHTML = await renderClassificationPanel(incidentId);
-                break;
-            case "documents":
-                container.innerHTML = await renderDocumentsPanel(incidentId);
-                break;
-            case "form":
-                container.innerHTML = await renderDocumentForm(arg);
-                break;
-            case "versions":
-                container.innerHTML = await renderVersions(incidentId, arg);
-                break;
-            case "audit":
-                container.innerHTML = await renderAudit(incidentId);
-                break;
+        if (detail.tab === "documents") {
+            if (detail.sub === "form") {
+                content.innerHTML = await renderDocumentForm(detail.docId, detail.violations);
+            } else if (detail.sub === "versions") {
+                content.innerHTML = await renderVersions(detail.docId);
+            } else {
+                content.innerHTML = renderDocuments(incident, documents);
+            }
+        } else if (detail.tab === "classification") {
+            content.innerHTML = await renderClassificationPanel(incident.id, incident.status === "CLOSED");
+            await fillEntrySelects(content);
+        } else {
+            content.innerHTML = await renderAudit(incident.id);
         }
     } catch (error) {
-        container.innerHTML = `<div class="panel violations">${describeError(error)}</div>`;
-    }
-
-    if (name === "classification") {
-        await fillEntrySelects(container);
+        content.innerHTML = `<div class="alert error">${describeError(error)}</div>`;
     }
 }
 
-function closePanel(incidentId) {
-    delete openPanels[incidentId];
-    document.getElementById("panel-" + incidentId).innerHTML = "";
-}
+$("incidentDetail").addEventListener("click", async event => {
 
-incidentList.addEventListener("click", async event => {
+    const tab = event.target.closest("[data-tab]");
+    if (tab) {
+        state.detail.sub = null;
+        history.replaceState(null, "", `#incidente/${state.detail.id}/${tab.dataset.tab}`);
+        state.detail.tab = tab.dataset.tab;
+        await renderDetail();
+        return;
+    }
 
     const button = event.target.closest("button[data-action]");
     if (!button) return;
 
-    const incidentId = button.dataset.incident;
+    const incidentId = state.detail.id;
     const documentId = button.dataset.document;
 
     try {
@@ -317,31 +728,35 @@ incidentList.addEventListener("click", async event => {
 
             case "evaluate": {
                 const result = await api("POST", `/api/incidents/${incidentId}/evaluate-significance`);
-                toast(`<strong>${escapeHtml(result.message)}</strong><br>${describeEvaluation(result)}`,
-                    result.significant ? "success" : "error");
-                await loadIncidents();
+                state.evaluations[incidentId] = result;
+                toast(escapeHtml(result.message), result.significant ? "success" : "info");
                 break;
             }
 
             case "activate":
-                await api("POST", `/api/incidents/${incidentId}/obligation-documents`);
+                try {
+                    await api("POST", `/api/incidents/${incidentId}/obligation-documents`);
+                } catch (error) {
+                    if (error.problem?.evaluation) {
+                        state.evaluations[incidentId] = error.problem.evaluation;
+                    }
+                    throw error;
+                }
                 toast("Flusso di notifica attivato: creati i tre adempimenti con i relativi termini.");
-                openPanels[incidentId] = { name: "documents" };
-                await loadIncidents();
+                state.detail.tab = "documents";
+                state.detail.sub = null;
                 break;
 
-            case "panel":
-                await openPanel(incidentId, button.dataset.panel, documentId);
+            case "open-form":
+                Object.assign(state.detail, { sub: "form", docId: documentId, violations: null });
                 break;
 
-            case "close":
-                closePanel(incidentId);
+            case "open-versions":
+                Object.assign(state.detail, { sub: "versions", docId: documentId });
                 break;
 
-            case "finalize":
-                await api("POST", `/api/obligation-documents/${documentId}/finalize`);
-                toast("Documento finalizzato: il contenuto è congelato in una nuova versione.");
-                await openPanel(incidentId, "documents");
+            case "back-documents":
+                state.detail.sub = null;
                 break;
 
             case "transmit":
@@ -350,35 +765,41 @@ incidentList.addEventListener("click", async event => {
                 }
                 await api("POST", `/api/obligation-documents/${documentId}/transmit`);
                 toast("Trasmissione registrata.");
-                await loadIncidents();
+                state.detail.sub = null;
                 break;
 
             case "save-and-finalize": {
                 const form = button.closest("form");
                 await saveDraftFromForm(form);
-                await api("POST", `/api/obligation-documents/${documentId}/finalize`);
-                toast("Documento salvato e finalizzato.");
-                await openPanel(incidentId, "documents");
+                try {
+                    await api("POST", `/api/obligation-documents/${documentId}/finalize`);
+                } catch (error) {
+                    state.detail.violations = error.problem?.violations || null;
+                    await renderDetail();
+                    throw error;
+                }
+                toast("Documento salvato e finalizzato: il contenuto è congelato in una versione immutabile.");
+                state.detail.sub = null;
                 break;
             }
+
+            default:
+                return;
         }
+
+        await renderDetail();
+
     } catch (error) {
         showError(error);
-        if (button.dataset.action === "save-and-finalize") {
-            await openPanel(incidentId, "form", documentId);
-            const panel = document.getElementById("panel-" + incidentId);
-            panel.insertAdjacentHTML("afterbegin",
-                `<div class="violations">${describeError(error)}</div>`);
-        }
+        if (button.dataset.action === "activate") await renderDetail();
     }
 });
 
-incidentList.addEventListener("submit", async event => {
+$("incidentDetail").addEventListener("submit", async event => {
 
     const form = event.target;
     event.preventDefault();
-
-    const incidentId = form.dataset.incident;
+    const incidentId = state.detail.id;
 
     try {
         switch (form.dataset.form) {
@@ -402,23 +823,223 @@ incidentList.addEventListener("submit", async event => {
 
             case "document":
                 await saveDraftFromForm(form);
+                state.detail.violations = null;
                 toast("Bozza salvata (nuova versione).");
-                await openPanel(incidentId, "form", form.dataset.document);
-                return;
+                break;
         }
 
-        await openPanel(incidentId, "classification");
+        await renderDetail();
 
     } catch (error) {
         showError(error);
     }
 });
 
-incidentList.addEventListener("change", async event => {
+$("incidentDetail").addEventListener("change", async event => {
     if (event.target.name === "taxonomyId") {
         await fillEntrySelect(event.target.form);
     }
 });
+
+// ---------------------------------------------------------------------
+// Adempimenti
+// ---------------------------------------------------------------------
+
+function renderDocuments(incident, documents) {
+
+    if (documents.length === 0) {
+        return `<div class="alert info">Il flusso di notifica non è ancora attivo. Valuta la significatività e,
+            se l'incidente supera le soglie, premi <strong>Attiva flusso di notifica</strong>.</div>`;
+    }
+
+    const items = documents.map(d => {
+
+        const docId = escapeHtml(d.id);
+        const [statusText, statusKind] = DOCUMENT_STATUS[d.status];
+        const flags = (d.overdue ? badge("Termine scaduto", "bad") : "")
+            + (d.transmittedLate ? badge("Trasmesso in ritardo", "bad") : "");
+        const due = d.dueAt
+            ? `Termine ${formatDate(d.dueAt)}${d.status !== "TRANSMITTED" ? " · " + countdown(d.dueAt) : ""}`
+            : "Termine: un mese dalla trasmissione della notifica";
+
+        return `
+            <div class="doc">
+                <div>
+                    <h3>${OBLIGATION_LABELS[d.obligationType]}
+                        <span class="hint">${OBLIGATION_TERMS[d.obligationType]}</span>
+                        ${badge(statusText, statusKind)} ${flags}</h3>
+                    <div class="meta">
+                        <span>${due}</span>
+                        <span>Trasmesso: ${formatDate(d.transmittedAt)}</span>
+                        <span>Versioni: ${d.latestVersionNumber}</span>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button type="button" class="small" data-action="open-form" data-document="${docId}">
+                        ${d.status === "DRAFT" ? "Compila" : "Visualizza"}</button>
+                    ${d.status === "FINALIZED" ? `<button type="button" class="small success"
+                        data-action="transmit" data-document="${docId}">Registra trasmissione</button>` : ""}
+                    <button type="button" class="small ghost" data-action="open-versions" data-document="${docId}"
+                        ${d.latestVersionNumber > 0 ? "" : "disabled"}>Versioni</button>
+                    <a class="btn small ghost" href="/api/obligation-documents/${docId}/export?format=pdf" target="_blank">PDF</a>
+                    <a class="btn small ghost" href="/api/obligation-documents/${docId}/export?format=json" target="_blank">JSON</a>
+                </div>
+            </div>`;
+    }).join("");
+
+    return `
+        <div class="doc-list">${items}</div>
+        <p class="hint">Ordine di trasmissione obbligato: pre-notifica → notifica → relazione finale.
+           L'export riporta la versione trasmessa, altrimenti quella finalizzata o l'ultima bozza.</p>`;
+}
+
+function renderInput(field, editable) {
+
+    const name = escapeHtml(field.key);
+    const value = field.value ?? "";
+    const readonly = !editable || field.source !== "OPERATOR";
+    const attr = readonly ? "readonly" : "";
+
+    switch (field.type) {
+        case "BOOLEAN": {
+            const opt = (v, label) => `<option value="${v}" ${String(value) === v ? "selected" : ""}>${label}</option>`;
+            return `<select name="${name}" data-type="BOOLEAN" ${readonly ? "disabled" : ""}>
+                        ${opt("", "—")}${opt("true", "Sì")}${opt("false", "No")}</select>`;
+        }
+        case "CHOICE":
+            return `<select name="${name}" ${readonly ? "disabled" : ""}>
+                <option value="">—</option>
+                ${field.allowedValues.map(v => `<option ${v === value ? "selected" : ""}>${escapeHtml(v)}</option>`).join("")}
+            </select>`;
+        case "EMAIL":
+            return `<input type="email" name="${name}" value="${escapeHtml(value)}" ${attr}>`;
+        case "INTEGER":
+        case "DATETIME":
+            return `<input type="text" name="${name}" value="${escapeHtml(field.type === "DATETIME" && value ? formatDate(value) : value)}" readonly>`;
+        default:
+            return SHORT_TEXT_FIELDS.includes(field.key)
+                ? `<input type="text" name="${name}" value="${escapeHtml(value)}" ${attr}>`
+                : `<textarea name="${name}" rows="3" ${attr}>${escapeHtml(value)}</textarea>`;
+    }
+}
+
+async function renderDocumentForm(documentId, violations) {
+
+    const form = await api("GET", `/api/obligation-documents/${documentId}/form`);
+    const docId = escapeHtml(form.documentId);
+
+    // Errori per campo: quelli dell'ultimo tentativo di finalizzazione, altrimenti i campi mancanti
+    const errors = {};
+    (violations || form.missingForFinalization).forEach(v => { errors[v.field] = v.message; });
+    const showErrors = Boolean(violations);
+
+    const required = form.fields.filter(f => f.requirement === "REQUIRED").length;
+    const missing = form.missingForFinalization.length;
+    const done = Math.max(0, required - missing);
+    const percent = required ? Math.round(done * 100 / required) : 100;
+
+    const fields = form.fields.map(field => {
+
+        const requirement = field.requirement === "REQUIRED"
+            ? `<span class="req req-o" title="obbligatorio">O</span>`
+            : `<span class="req req-f" title="facoltativo">F</span>`;
+        const reused = field.reusedFrom
+            ? badge("riusato da " + OBLIGATION_LABELS[field.reusedFrom], "info") : "";
+        const wide = field.type === "TEXT" && !SHORT_TEXT_FIELDS.includes(field.key) ? "wide" : "";
+        const error = form.editable && showErrors && errors[field.key]
+            ? `<span class="field-error">${escapeHtml(errors[field.key])}</span>` : "";
+
+        return `
+            <div class="field ${wide} ${error ? "invalid" : ""}">
+                <label class="field-label">${requirement} ${escapeHtml(field.label)} ${reused}
+                    <span class="source">${SOURCE_LABELS[field.source]}</span></label>
+                ${renderInput(field, form.editable)}
+                ${error}
+            </div>`;
+    }).join("");
+
+    const summary = !form.editable ? ""
+        : missing === 0
+            ? `<div class="alert ok">Tutti i campi obbligatori sono compilati: il documento può essere finalizzato.</div>`
+            : `<div>
+                   <span class="hint">Campi obbligatori compilati: <strong>${done} di ${required}</strong></span>
+                   <div class="progress"><div style="width:${percent}%"></div></div>
+                   ${showErrors ? `<div class="alert error">Finalizzazione rifiutata: correggi i campi evidenziati.</div>`
+                       : `<p class="hint">Mancano: ${form.missingForFinalization.map(v => escapeHtml(v.label)).join(", ")}.</p>`}
+               </div>`;
+
+    const buttons = form.editable
+        ? `<button type="submit" class="ghost">Salva bozza</button>
+           <button type="button" data-action="save-and-finalize" data-document="${docId}">Salva e finalizza</button>`
+        : "";
+
+    return `
+        <div class="doc-form-head">
+            <div>
+                <h3>${OBLIGATION_LABELS[form.obligationType]}
+                    ${badge(DOCUMENT_STATUS[form.status][0], DOCUMENT_STATUS[form.status][1])}</h3>
+                <p class="hint">${form.dueAt ? `Termine ${formatDate(form.dueAt)}` : "Il termine decorre dalla trasmissione della notifica"}
+                   · Versione corrente: ${form.latestVersionNumber}.
+                   I campi tratteggiati sono riusati automaticamente dalla scheda o dalla classificazione.</p>
+            </div>
+            <button type="button" class="small ghost" data-action="back-documents">← Adempimenti</button>
+        </div>
+        ${form.editable ? "" : `<div class="alert info">Documento ${escapeHtml(DOCUMENT_STATUS[form.status][0].toLowerCase())}:
+            il contenuto è congelato e non è più modificabile.</div>`}
+        ${summary}
+        <form data-form="document" data-document="${docId}" novalidate>
+            <div class="doc-fields">${fields}</div>
+            ${buttons ? `<div class="sticky-actions">${buttons}</div>` : ""}
+        </form>`;
+}
+
+async function saveDraftFromForm(form) {
+
+    const fields = {};
+
+    for (const element of form.elements) {
+        if (!element.name || element.readOnly || element.disabled) continue;
+
+        let value = element.value.trim();
+        if (value === "") continue;
+        if (element.dataset.type === "BOOLEAN") value = value === "true";
+
+        fields[element.name] = value;
+    }
+
+    return api("POST", `/api/obligation-documents/${form.dataset.document}/drafts`, { fields });
+}
+
+async function renderVersions(documentId) {
+
+    const versions = await api("GET", `/api/obligation-documents/${documentId}/versions`);
+
+    const rows = versions.map(v => `
+        <tr>
+            <td>${v.versionNumber}</td>
+            <td><code>${escapeHtml(v.id)}</code></td>
+            <td>${v.finalized ? badge("finalizzata", "info") : badge("bozza")}</td>
+            <td>${formatDate(v.createdAt)}</td>
+            <td><code title="${escapeHtml(v.contentSha256)}">${escapeHtml(v.contentSha256.substring(0, 16))}…</code></td>
+            <td><a href="/api/obligation-document-versions/${escapeHtml(v.id)}/export?format=pdf" target="_blank">PDF</a> ·
+                <a href="/api/obligation-document-versions/${escapeHtml(v.id)}/export?format=json" target="_blank">JSON</a></td>
+        </tr>`).join("");
+
+    return `
+        <div class="doc-form-head">
+            <div>
+                <h3>Versioni - ${OBLIGATION_LABELS[versions[0]?.obligationType] || ""}</h3>
+                <p class="hint">Ogni salvataggio crea una nuova versione immutabile, identificata da id e hash SHA-256.</p>
+            </div>
+            <button type="button" class="small ghost" data-action="back-documents">← Adempimenti</button>
+        </div>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>N.</th><th>Id versione</th><th>Tipo</th><th>Creata</th><th>SHA-256</th><th>Export</th></tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        </div>`;
+}
 
 // ---------------------------------------------------------------------
 // Classificazione
@@ -439,16 +1060,21 @@ async function loadCategories(taxonomyId) {
     return categoriesCache[taxonomyId];
 }
 
-function taxonomyFields(taxonomies) {
+function taxonomyFields(taxonomies, selected) {
     return `
-        <label>Tassonomia</label>
-        <select name="taxonomyId" required>
-            ${taxonomies.map(t => `<option value="${escapeHtml(t.taxonomyId)}">
-                ${escapeHtml(t.taxonomyId)} - ${escapeHtml(t.title)}</option>`).join("")}
-        </select>
-        <label>Voce della tassonomia</label>
-        <select name="entryCode" required></select>
-        <p class="hint entry-description"></p>`;
+        <div class="field">
+            <label>Tassonomia</label>
+            <select name="taxonomyId" required>
+                ${taxonomies.map(t => `<option value="${escapeHtml(t.taxonomyId)}"
+                    ${t.taxonomyId === selected ? "selected" : ""}>
+                    ${escapeHtml(t.taxonomyId)} - ${escapeHtml(t.title)}</option>`).join("")}
+            </select>
+        </div>
+        <div class="field">
+            <label>Voce della tassonomia</label>
+            <select name="entryCode" required></select>
+        </div>
+        <p class="entry-description"></p>`;
 }
 
 async function fillEntrySelects(container) {
@@ -476,7 +1102,7 @@ async function fillEntrySelect(form) {
     describe();
 }
 
-async function renderClassificationPanel(incidentId) {
+async function renderClassificationPanel(incidentId, closed = false) {
 
     const taxonomies = await loadTaxonomies();
 
@@ -488,317 +1114,179 @@ async function renderClassificationPanel(incidentId) {
     }
 
     const history = await api("GET", `/api/incidents/${incidentId}/reclassifications`);
-    const id = escapeHtml(incidentId);
+    const preferred = current?.taxonomyId || "NIS-ESSENZIALI-2025";
 
-    let html = `<div class="panel"><h4>Classificazione secondo la tassonomia</h4>`;
+    const left = !current
+        ? `<h4 style="margin-top:0">Assegna la classificazione</h4>
+           <p class="hint">La classificazione è vincolata alle voci delle tassonomie caricate: la descrizione
+              viene copiata dalla fonte ufficiale.</p>
+           <form data-form="classify">
+               ${taxonomyFields(taxonomies, preferred)}
+               <button type="submit">Assegna classificazione</button>
+           </form>`
+        : `<div class="classification-box">
+               <span class="code">${escapeHtml(current.entryCode)}</span>
+               <div>
+                   <strong>${escapeHtml(current.taxonomyId)}</strong>
+                   <span class="hint">dal ${formatDate(current.classifiedAt)}</span>
+                   <p>${escapeHtml(current.description)}</p>
+               </div>
+           </div>
+           ${closed ? `<div class="alert info">Incidente chiuso: la relazione finale è stata trasmessa
+              e la classificazione non è più modificabile.</div>` : `
+           <h4>Riclassifica</h4>
+           <p class="hint">Se la notifica 72h è già stata trasmessa resta invariata: il cambiamento
+              viene esposto nella relazione finale.</p>
+           <form data-form="reclassify">
+               ${taxonomyFields(taxonomies, preferred)}
+               <div class="field">
+                   <label>Motivazione (almeno 10 caratteri)</label>
+                   <textarea name="reason" minlength="10" rows="3" required
+                       placeholder="Es. l'analisi forense ha evidenziato l'esfiltrazione di dati sanitari"></textarea>
+               </div>
+               <button type="submit">Registra riclassificazione</button>
+           </form>`}`;
 
-    if (!current) {
-        html += `
-            <p class="hint">La classificazione è vincolata alle voci delle tassonomie caricate.</p>
-            <form data-form="classify" data-incident="${id}">
-                ${taxonomyFields(taxonomies)}
-                <button type="submit">Assegna classificazione</button>
-            </form>`;
-    } else {
-        html += `
-            <p><strong>Attuale:</strong> ${escapeHtml(current.taxonomyId)} /
-                <strong>${escapeHtml(current.entryCode)}</strong>
-                <span class="hint">(dal ${formatDate(current.classifiedAt)})</span></p>
-            <p class="hint">${escapeHtml(current.description)}</p>
-            <h4>Riclassificazione</h4>
-            <p class="hint">Se la notifica 72h è già stata trasmessa resta invariata: il cambiamento
-               verrà esposto nella relazione finale.</p>
-            <form data-form="reclassify" data-incident="${id}">
-                ${taxonomyFields(taxonomies)}
-                <label>Motivazione</label>
-                <textarea name="reason" minlength="10" required></textarea>
-                <button type="submit">Registra riclassificazione</button>
-            </form>`;
-    }
+    const timeline = history.length === 0
+        ? `<p class="hint">Nessuna riclassificazione.</p>`
+        : `<ul class="timeline">${history.map(item => `
+            <li>
+                <span class="change">${escapeHtml(item.previousEntryCode)} → ${escapeHtml(item.newEntryCode)}</span>
+                ${item.afterNotificationTransmitted ? badge("dopo la notifica 72h", "warn") : ""}
+                <div class="hint">${formatDate(item.reclassifiedAt)} · ${escapeHtml(item.newTaxonomyId)}</div>
+                <em>${escapeHtml(item.reason)}</em>
+                <div class="hint">Versione notifica trasmessa: <code>${escapeHtml(item.notificationVersionId || "—")}</code><br>
+                Versione relazione finale: <code>${escapeHtml(item.finalReportVersionId || "non ancora finalizzata")}</code></div>
+            </li>`).join("")}</ul>`;
 
-    html += `<h4>Storico delle riclassificazioni</h4>`;
-
-    if (history.length === 0) {
-        html += "<p class='hint'>Nessuna riclassificazione.</p>";
-    }
-
-    history.forEach(item => {
-        html += `
-            <div class="history-item">
-                <strong>${escapeHtml(item.previousEntryCode)} → ${escapeHtml(item.newEntryCode)}</strong>
-                (${escapeHtml(item.newTaxonomyId)}) il ${formatDate(item.reclassifiedAt)}
-                ${item.afterNotificationTransmitted ? badge("dopo la notifica 72h", "warn") : ""}<br>
-                <em>${escapeHtml(item.reason)}</em><br>
-                <span class="hint">Versione notifica trasmessa: <code>${escapeHtml(item.notificationVersionId || "—")}</code>,
-                versione relazione finale: <code>${escapeHtml(item.finalReportVersionId || "non ancora finalizzata")}</code></span>
-            </div>`;
-    });
-
-    html += `<button type="button" class="small secondary" data-action="close"
-                data-incident="${id}">Chiudi</button></div>`;
-    return html;
+    return `
+        <div class="two-col">
+            <div>${left}</div>
+            <div><h4 style="margin-top:0">Storico delle riclassificazioni</h4>${timeline}</div>
+        </div>`;
 }
 
 // ---------------------------------------------------------------------
-// Adempimenti
+// Traccia
 // ---------------------------------------------------------------------
-
-async function renderDocumentsPanel(incidentId) {
-
-    const documents = await api("GET", `/api/incidents/${incidentId}/obligation-documents`);
-    const id = escapeHtml(incidentId);
-
-    if (documents.length === 0) {
-        return `<div class="panel"><p>Flusso di notifica non attivato. Valuta la significatività
-                e premi "Attiva flusso di notifica".</p>
-                <button type="button" class="small secondary" data-action="close" data-incident="${id}">
-                Chiudi</button></div>`;
-    }
-
-    const rows = documents.map(d => {
-
-        const docId = escapeHtml(d.id);
-        const [statusText, statusKind] = DOCUMENT_STATUS[d.status];
-        const due = d.dueAt ? formatDate(d.dueAt) : "dalla trasmissione della notifica";
-        const overdue = d.overdue ? badge("Termine scaduto", "bad") : "";
-        const late = d.transmittedLate ? badge("Trasmesso in ritardo", "bad") : "";
-        const button = (action, label, extra = "", enabled = true, panel = "") =>
-            `<button type="button" class="small ${extra}" data-action="${action}" data-incident="${id}"
-                data-document="${docId}" ${panel ? `data-panel="${panel}"` : ""}
-                ${enabled ? "" : "disabled"}>${label}</button>`;
-
-        return `
-            <tr>
-                <td><strong>${OBLIGATION_LABELS[d.obligationType]}</strong></td>
-                <td>${badge(statusText, statusKind)} ${overdue}${late}</td>
-                <td>${due}</td>
-                <td>${formatDate(d.transmittedAt)}</td>
-                <td>${d.latestVersionNumber}</td>
-                <td>
-                    ${button("panel", d.status === "DRAFT" ? "Compila" : "Visualizza", "", true, "form")}
-                    ${button("transmit", "Registra trasmissione", "", d.status === "FINALIZED")}
-                    ${button("panel", "Versioni", "secondary", d.latestVersionNumber > 0, "versions")}
-                    <a href="/api/obligation-documents/${docId}/export?format=pdf" target="_blank">PDF</a> ·
-                    <a href="/api/obligation-documents/${docId}/export?format=json" target="_blank">JSON</a>
-                </td>
-            </tr>`;
-    }).join("");
-
-    return `
-        <div class="panel">
-            <h4>Adempimenti verso il CSIRT Italia</h4>
-            <table class="docs">
-                <tr><th>Adempimento</th><th>Stato</th><th>Termine</th><th>Trasmesso</th>
-                    <th>Versioni</th><th>Azioni</th></tr>
-                ${rows}
-            </table>
-            <p class="hint">Ordine di trasmissione obbligato: pre-notifica → notifica → relazione finale.
-               L'export PDF/JSON riporta la versione trasmessa, altrimenti quella finalizzata o l'ultima bozza.</p>
-            <button type="button" class="small secondary" data-action="close" data-incident="${id}">Chiudi</button>
-        </div>`;
-}
-
-function renderInput(field, editable) {
-
-    const name = escapeHtml(field.key);
-    const value = field.value ?? "";
-    const readonly = !editable || field.source !== "OPERATOR";
-    const attr = readonly ? "readonly" : "";
-    const required = field.requirement === "REQUIRED" && !readonly ? "required" : "";
-
-    switch (field.type) {
-        case "BOOLEAN": {
-            const opt = (v, label) => `<option value="${v}" ${String(value) === v ? "selected" : ""}>${label}</option>`;
-            return `<select name="${name}" data-type="BOOLEAN" ${readonly ? "disabled" : ""}>
-                        ${opt("", "—")}${opt("true", "Sì")}${opt("false", "No")}</select>`;
-        }
-        case "CHOICE":
-            return `<select name="${name}" ${readonly ? "disabled" : ""}>
-                <option value="">—</option>
-                ${field.allowedValues.map(v => `<option ${v === value ? "selected" : ""}>${escapeHtml(v)}</option>`).join("")}
-            </select>`;
-        case "EMAIL":
-            return `<input type="email" name="${name}" value="${escapeHtml(value)}" ${attr} ${required}>`;
-        case "INTEGER":
-        case "DATETIME":
-            return `<input type="text" name="${name}" value="${escapeHtml(value)}" readonly>`;
-        default:
-            return SHORT_TEXT_FIELDS.includes(field.key)
-                ? `<input type="text" name="${name}" value="${escapeHtml(value)}" ${attr}>`
-                : `<textarea name="${name}" ${attr}>${escapeHtml(value)}</textarea>`;
-    }
-}
-
-async function renderDocumentForm(documentId) {
-
-    const form = await api("GET", `/api/obligation-documents/${documentId}/form`);
-    const incidentId = escapeHtml(form.incidentId);
-    const docId = escapeHtml(form.documentId);
-
-    const fields = form.fields.map(field => {
-
-        const requirement = field.requirement === "REQUIRED"
-            ? badge("obbligatorio", "bad") : badge("facoltativo");
-        const reused = field.reusedFrom
-            ? badge("riusato da " + OBLIGATION_LABELS[field.reusedFrom], "info") : "";
-
-        return `
-            <div class="form-field">
-                <label>${escapeHtml(field.label)} ${requirement} ${reused}
-                    <span class="source">${SOURCE_LABELS[field.source]}</span></label>
-                ${renderInput(field, form.editable)}
-            </div>`;
-    }).join("");
-
-    const missing = form.missingForFinalization.length === 0
-        ? `<p>${badge("Pronto per la finalizzazione", "ok")}</p>`
-        : `<div class="violations">Mancano ${form.missingForFinalization.length} campi per finalizzare:
-              <ul>${form.missingForFinalization.map(v =>
-                  `<li>${escapeHtml(v.label)}: ${escapeHtml(v.message)}</li>`).join("")}</ul></div>`;
-
-    const buttons = form.editable
-        ? `<button type="submit">Salva bozza</button>
-           <button type="button" data-action="save-and-finalize" data-incident="${incidentId}"
-               data-document="${docId}">Salva e finalizza</button>`
-        : `<p class="hint">Documento ${escapeHtml(DOCUMENT_STATUS[form.status][0].toLowerCase())}:
-              non più modificabile.</p>`;
-
-    return `
-        <div class="panel">
-            <h4>${OBLIGATION_LABELS[form.obligationType]} ${badge(DOCUMENT_STATUS[form.status][0],
-                DOCUMENT_STATUS[form.status][1])}</h4>
-            <p class="hint">Termine: ${form.dueAt ? formatDate(form.dueAt) : "decorre dalla trasmissione della notifica"}
-               · Versione corrente: ${form.latestVersionNumber}.
-               I campi grigi sono riusati automaticamente e non si modificano qui.</p>
-            ${form.editable ? missing : ""}
-            <form data-form="document" data-incident="${incidentId}" data-document="${docId}">
-                ${fields}
-                ${buttons}
-                <button type="button" class="secondary" data-action="panel" data-panel="documents"
-                    data-incident="${incidentId}">Torna agli adempimenti</button>
-            </form>
-        </div>`;
-}
-
-async function saveDraftFromForm(form) {
-
-    const fields = {};
-
-    for (const element of form.elements) {
-        if (!element.name || element.readOnly || element.disabled) continue;
-
-        let value = element.value.trim();
-        if (value === "") continue;
-        if (element.dataset.type === "BOOLEAN") value = value === "true";
-
-        fields[element.name] = value;
-    }
-
-    return api("POST", `/api/obligation-documents/${form.dataset.document}/drafts`, { fields });
-}
-
-async function renderVersions(incidentId, documentId) {
-
-    const versions = await api("GET", `/api/obligation-documents/${documentId}/versions`);
-    const id = escapeHtml(incidentId);
-
-    const rows = versions.map(v => `
-        <tr>
-            <td>${v.versionNumber}</td>
-            <td><code>${escapeHtml(v.id)}</code></td>
-            <td>${v.finalized ? badge("finalizzata", "info") : "bozza"}</td>
-            <td>${formatDate(v.createdAt)}</td>
-            <td><code title="${escapeHtml(v.contentSha256)}">${escapeHtml(v.contentSha256.substring(0, 16))}…</code></td>
-            <td><a href="/api/obligation-document-versions/${escapeHtml(v.id)}/export?format=pdf" target="_blank">PDF</a> ·
-                <a href="/api/obligation-document-versions/${escapeHtml(v.id)}/export?format=json" target="_blank">JSON</a></td>
-        </tr>`).join("");
-
-    return `
-        <div class="panel">
-            <h4>Versioni (immutabili) - ${OBLIGATION_LABELS[versions[0]?.obligationType] || ""}</h4>
-            <table class="versions">
-                <tr><th>N.</th><th>Id versione</th><th>Tipo</th><th>Creata</th><th>SHA-256</th><th>Export</th></tr>
-                ${rows}
-            </table>
-            <button type="button" class="small secondary" data-action="panel" data-panel="documents"
-                data-incident="${id}">Torna agli adempimenti</button>
-        </div>`;
-}
 
 async function renderAudit(incidentId) {
 
     const trail = await api("GET", `/api/incidents/${incidentId}/audit-trail`);
-    const id = escapeHtml(incidentId);
 
     const rows = trail.documents.flatMap(d => d.versions.map(v => `
         <tr>
             <td>${OBLIGATION_LABELS[d.obligationType]}</td>
-            <td>${DOCUMENT_STATUS[d.status][0]}</td>
             <td>${v.versionNumber}</td>
             <td><code>${escapeHtml(v.versionId)}</code></td>
-            <td>${v.finalized ? "sì" : "no"}</td>
-            <td>${v.versionId === d.transmittedVersionId ? badge("trasmessa", "ok") : ""}</td>
-            <td>${escapeHtml(v.taxonomyEntryCode || "—")}</td>
-            <td>${v.integrityVerified ? badge("ok", "ok") : badge("KO", "bad")}</td>
+            <td>${v.finalized ? badge("finalizzata", "info") : badge("bozza")}
+                ${v.versionId === d.transmittedVersionId ? badge("trasmessa", "ok") : ""}</td>
+            <td>${v.taxonomyEntryCode ? badge(v.taxonomyEntryCode, "violet") : "—"}</td>
+            <td>${formatDate(v.createdAt)}</td>
+            <td>${v.integrityVerified ? badge("✓ verificata", "ok") : badge("✗ alterata", "bad")}</td>
         </tr>`)).join("");
 
     const current = trail.currentClassification;
 
     return `
-        <div class="panel">
-            <h4>Traccia dell'incidente</h4>
-            <p>Stato: ${badge(INCIDENT_STATUS[trail.status][0], INCIDENT_STATUS[trail.status][1])}
-               · Classificazione corrente:
-               <strong>${current ? escapeHtml(current.taxonomyId + " / " + current.entryCode) : "—"}</strong>
-               · Riclassificazioni: ${trail.reclassifications.length}</p>
-            <table class="versions">
-                <tr><th>Adempimento</th><th>Stato</th><th>N.</th><th>Id versione</th><th>Finalizzata</th>
-                    <th>Trasmessa</th><th>Classif.</th><th>Integrità</th></tr>
-                ${rows || "<tr><td colspan='8'>Nessun documento.</td></tr>"}
-            </table>
-            <p class="hint"><a href="/api/incidents/${id}/audit-trail" target="_blank">Traccia completa in JSON</a></p>
-            <button type="button" class="small secondary" data-action="close" data-incident="${id}">Chiudi</button>
+        <p>Classificazione corrente:
+           ${current ? badge(current.taxonomyId + " / " + current.entryCode, "violet") : "—"}
+           · Riclassificazioni: <strong>${trail.reclassifications.length}</strong>
+           · <a href="/api/incidents/${escapeHtml(incidentId)}/audit-trail" target="_blank">Traccia completa in JSON</a></p>
+        <p class="hint">Per ogni versione: identificativo, classificazione contenuta nel documento e verifica
+           dell'hash SHA-256 rispetto al contenuto memorizzato.</p>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Adempimento</th><th>N.</th><th>Id versione</th><th>Stato</th>
+                <th>Classif.</th><th>Creata</th><th>Integrità</th></tr></thead>
+            <tbody>${rows || "<tr><td colspan='7' class='empty'>Nessun documento.</td></tr>"}</tbody>
+        </table>
         </div>`;
 }
 
 // ---------------------------------------------------------------------
-// Regole di significatività
+// Soglie di significatività
 // ---------------------------------------------------------------------
 
-const rulesContainer = document.getElementById("significanceRules");
+const rulesContainer = $("significanceRules");
 
 async function loadSignificanceRules() {
     try {
-        renderSignificanceRules(await api("GET", "/api/significance-rules"));
+        const rules = await api("GET", "/api/significance-rules");
+        rules.forEach(r => { state.rules[r.affectedService] = r; });
+        renderSignificanceRules(rules);
     } catch (error) {
-        rulesContainer.textContent = "Errore nel caricamento delle regole: " + error.message;
+        rulesContainer.innerHTML = `<div class="alert error">${describeError(error)}</div>`;
     }
+}
+
+function minimumUsers(served, percent) {
+    return Math.ceil(served * percent / 100);
 }
 
 function renderSignificanceRules(rules) {
 
     if (rules.length === 0) {
-        rulesContainer.textContent = "Nessuna regola configurata.";
+        rulesContainer.innerHTML = `<p class="empty">Nessuna regola configurata.</p>`;
         return;
     }
 
+    const order = ["CUP", "SISTEMI_CLINICI", "IAM"];
+    rules.sort((a, b) => order.indexOf(a.affectedService) - order.indexOf(b.affectedService));
+
     rulesContainer.innerHTML = rules.map(rule => {
         const s = escapeHtml(rule.affectedService);
+        const sw = (id, checked, label) => `
+            <label class="switch">${label}<input type="checkbox" id="${id}-${s}" ${checked ? "checked" : ""}></label>`;
+
         return `
-            <div class="stat-card">
-                <h3>${s}</h3>
-                <label for="outage-${s}">Soglia durata (minuti)</label>
-                <input type="number" id="outage-${s}" min="1" value="${rule.outageThresholdMinutes}">
-                <label for="users-${s}">Soglia utenti impattati</label>
-                <input type="number" id="users-${s}" min="1" value="${rule.affectedUsersThreshold}">
-                <label><input type="checkbox" id="conf-${s}" ${rule.confidentialityBreachSignificant ? "checked" : ""}
-                    style="width:auto"> Perdita di riservatezza sempre significativa</label>
-                <label><input type="checkbox" id="active-${s}" ${rule.active ? "checked" : ""}
-                    style="width:auto"> Regola attiva</label>
-                <button type="button" data-service="${s}">Salva</button>
+            <div class="card rule-card" data-rule="${s}">
+                <h3>${escapeHtml(serviceLabel(rule.affectedService))}
+                    ${rule.active ? badge("attiva", "ok") : badge("disattivata")}</h3>
+                <p class="subtitle">Bacino: ${escapeHtml(SERVICE_BASE[rule.affectedService] || "utenti del servizio")}</p>
+
+                <div class="rule-block">
+                    <div class="rule-block-title">Disponibilità - servono entrambe</div>
+                    <div class="field">
+                        <label for="outage-${s}">Durata minima dell'interruzione</label>
+                        <div class="input-suffix"><input type="number" id="outage-${s}" min="1"
+                            value="${rule.outageThresholdMinutes}"><span>minuti</span></div>
+                    </div>
+                    <div class="field">
+                        <label for="served-${s}">Bacino di utenti del servizio</label>
+                        <div class="input-suffix"><input type="number" id="served-${s}" min="1"
+                            value="${rule.servedUsers}"><span>utenti</span></div>
+                    </div>
+                    <div class="field">
+                        <label for="percent-${s}">Utenti impattati, almeno</label>
+                        <div class="input-suffix"><input type="number" id="percent-${s}" min="1" max="100"
+                            value="${rule.affectedUsersThresholdPercent}"><span>%</span></div>
+                        <p class="computed" id="computed-${s}">= almeno ${formatNumber(rule.minimumAffectedUsers)} utenti impattati</p>
+                    </div>
+                </div>
+
+                <div class="rule-block">
+                    <div class="rule-block-title">Criteri indipendenti</div>
+                    ${sw("conf", rule.confidentialityBreachSignificant, "Perdita di riservatezza confermata")}
+                    ${sw("integ", rule.integrityBreachSignificant, "Perdita di integrità confermata")}
+                </div>
+
+                ${sw("active", rule.active, "Regola attiva")}
+                <button type="button" data-service="${s}" style="width:100%">Salva regola</button>
             </div>`;
     }).join("");
 }
+
+rulesContainer.addEventListener("input", event => {
+    const card = event.target.closest("[data-rule]");
+    if (!card) return;
+    const s = card.dataset.rule;
+    const served = Number($("served-" + s).value);
+    const percent = Number($("percent-" + s).value);
+    $("computed-" + s).textContent = served > 0 && percent > 0
+        ? `= almeno ${formatNumber(minimumUsers(served, percent))} utenti impattati`
+        : "Inserisci bacino e percentuale";
+});
 
 rulesContainer.addEventListener("click", async event => {
 
@@ -807,15 +1295,17 @@ rulesContainer.addEventListener("click", async event => {
 
     const s = button.dataset.service;
     const request = {
-        outageThresholdMinutes: Number(document.getElementById("outage-" + s).value),
-        affectedUsersThreshold: Number(document.getElementById("users-" + s).value),
-        confidentialityBreachSignificant: document.getElementById("conf-" + s).checked,
-        active: document.getElementById("active-" + s).checked
+        outageThresholdMinutes: Number($("outage-" + s).value),
+        servedUsers: Number($("served-" + s).value),
+        affectedUsersThresholdPercent: Number($("percent-" + s).value),
+        confidentialityBreachSignificant: $("conf-" + s).checked,
+        integrityBreachSignificant: $("integ-" + s).checked,
+        active: $("active-" + s).checked
     };
 
     try {
         await api("PUT", "/api/significance-rules/" + encodeURIComponent(s), request);
-        toast("Regola " + escapeHtml(s) + " aggiornata.");
+        toast("Regola " + escapeHtml(serviceLabel(s)) + " aggiornata.");
         await loadSignificanceRules();
     } catch (error) {
         showError(error);
@@ -823,30 +1313,86 @@ rulesContainer.addEventListener("click", async event => {
 });
 
 // ---------------------------------------------------------------------
+// Tassonomie
+// ---------------------------------------------------------------------
+
+async function loadTaxonomyView() {
+
+    const container = $("taxonomyList");
+
+    try {
+        const taxonomies = await loadTaxonomies();
+
+        const cards = await Promise.all(taxonomies.map(async t => {
+            const id = encodeURIComponent(t.taxonomyId);
+            const [counts, categories] = await Promise.all([
+                api("GET", `/api/normative-taxonomies/${id}/counts`),
+                loadCategories(t.taxonomyId)
+            ]);
+
+            const entries = categories.flatMap(c => c.entries.map(e => `
+                <li><strong>${escapeHtml(e.entryCode)}</strong>${escapeHtml(e.description)}</li>`)).join("");
+
+            return `
+                <div class="card taxonomy-card">
+                    ${badge(t.taxonomyId, "violet")}
+                    <h3>${escapeHtml(t.title)}</h3>
+                    <dl>
+                        <dt>Atto</dt><dd>${escapeHtml(t.sourceDocument)}</dd>
+                        <dt>In vigore dal</dt><dd>${escapeHtml(t.effectiveDate || "—")}</dd>
+                        <dt>Acquisita il</dt><dd><strong>${escapeHtml(counts.acquiredAt || "—")}</strong></dd>
+                        <dt>SHA-256 file</dt><dd><code title="${escapeHtml(counts.sourceSha256)}">${escapeHtml((counts.sourceSha256 || "").substring(0, 16))}…</code></dd>
+                    </dl>
+                    <div class="counts">
+                        <div class="count"><strong>${counts.categoriesCount}</strong><span>categorie</span></div>
+                        <div class="count"><strong>${counts.entriesCount}</strong><span>voci</span></div>
+                    </div>
+                    <details>
+                        <summary>Mostra le voci</summary>
+                        <ul class="entries">${entries}</ul>
+                    </details>
+                </div>`;
+        }));
+
+        container.innerHTML = cards.join("") || `<p class="empty">Nessuna tassonomia caricata.</p>`;
+    } catch (error) {
+        container.innerHTML = `<div class="alert error">${describeError(error)}</div>`;
+    }
+}
+
+// ---------------------------------------------------------------------
 // Matrice dei campi (generata dal codice)
 // ---------------------------------------------------------------------
 
 async function loadMatrix() {
 
-    const container = document.getElementById("fieldMatrix");
+    const container = $("fieldMatrix");
 
     try {
         const rows = await api("GET", "/api/obligation-fields/matrix");
-        const symbol = r => ({ REQUIRED: "O", OPTIONAL: "F", NOT_APPLICABLE: "-" })[r];
+        const cell = r => ({
+            REQUIRED: `<span class="req req-o">O</span>`,
+            OPTIONAL: `<span class="req req-f">F</span>`,
+            NOT_APPLICABLE: `<span class="req req-n">–</span>`
+        })[r];
 
         container.innerHTML = `
+            <div class="table-wrap">
             <table class="matrix">
-                <tr><th>Campo</th><th>Origine</th><th class="c">Pre-notifica</th>
-                    <th class="c">Notifica 72h</th><th class="c">Relazione finale</th></tr>
+                <thead><tr><th>Campo</th><th>Origine</th><th class="c">Pre-notifica</th>
+                    <th class="c">Notifica 72h</th><th class="c">Relazione finale</th></tr></thead>
+                <tbody>
                 ${rows.map(r => `
-                    <tr><td>${escapeHtml(r.label)}<br><code>${escapeHtml(r.field)}</code></td>
-                        <td>${escapeHtml(r.source)}</td>
-                        <td class="c">${symbol(r.preNotification)}</td>
-                        <td class="c">${symbol(r.notification72h)}</td>
-                        <td class="c">${symbol(r.finalReport)}</td></tr>`).join("")}
-            </table>`;
+                    <tr><td><strong>${escapeHtml(r.label)}</strong><br><code>${escapeHtml(r.field)}</code></td>
+                        <td>${badge(r.source)}</td>
+                        <td class="c">${cell(r.preNotification)}</td>
+                        <td class="c">${cell(r.notification72h)}</td>
+                        <td class="c">${cell(r.finalReport)}</td></tr>`).join("")}
+                </tbody>
+            </table>
+            </div>`;
     } catch (error) {
-        container.textContent = "Errore: " + error.message;
+        container.innerHTML = `<div class="alert error">${describeError(error)}</div>`;
     }
 }
 
@@ -854,6 +1400,4 @@ async function loadMatrix() {
 // Avvio
 // ---------------------------------------------------------------------
 
-loadIncidents();
-loadSignificanceRules();
-loadMatrix();
+route();

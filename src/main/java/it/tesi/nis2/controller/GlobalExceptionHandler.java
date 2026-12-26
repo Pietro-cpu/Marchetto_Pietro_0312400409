@@ -25,7 +25,7 @@ public class GlobalExceptionHandler {
 
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
             HttpStatus.UNPROCESSABLE_ENTITY,
-            "Il documento " + e.getObligationType()
+            "La " + e.getObligationType().label()
                 + " non rispetta i campi obbligatori previsti per l'adempimento");
         problem.setTitle("Documento di adempimento incompleto o non valido");
         problem.setProperty("obligationType", e.getObligationType());

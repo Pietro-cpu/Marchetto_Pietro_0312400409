@@ -1,36 +1,36 @@
 {
   "exportFormat" : "nis2-csirt-export/1",
-  "exportedAt" : "2026-12-12T15:18:00.082129721Z",
+  "exportedAt" : "2026-12-26T11:32:50.818889715Z",
   "document" : {
-    "id" : "30691040-b3f2-4029-b13b-3c999d4ac36b",
-    "incidentId" : "8122dc9c-d158-42b6-8045-4c1174039945",
+    "id" : "6b43cdef-3f35-45c4-9a04-401c055c55e2",
+    "incidentId" : "d4814d46-11f8-478c-bcb0-77a4a3ec2a5f",
     "obligationType" : "NOTIFICATION_72H",
     "status" : "TRANSMITTED",
-    "dueAt" : "2026-12-15T13:17:59Z",
-    "transmittedAt" : "2026-12-12T15:17:59.700700Z",
+    "dueAt" : "2026-12-29T09:32:50Z",
+    "transmittedAt" : "2026-12-26T11:32:50.454994Z",
     "transmittedLate" : false,
-    "transmittedVersionId" : "ece81a31-1a62-48d7-80d8-c83e60c54f17"
+    "transmittedVersionId" : "5377434f-e5df-4659-a1f3-5867f0aa1018"
   },
   "version" : {
-    "id" : "ece81a31-1a62-48d7-80d8-c83e60c54f17",
+    "id" : "5377434f-e5df-4659-a1f3-5867f0aa1018",
     "versionNumber" : 2,
     "finalized" : true,
-    "createdAt" : "2026-12-12T15:17:59.676011Z",
-    "contentSha256" : "625b306e90dd25e46eef89bf04d128140bc43ac39fd5b6f4c9ef924004273497",
+    "createdAt" : "2026-12-26T11:32:50.435513Z",
+    "contentSha256" : "18ac4ab9f4af961e7d19f788f75a059ee160bbc9e9beb8a78658e82a2cedab11",
     "integrityVerified" : true
   },
   "content" : {
     "schema" : "nis2-obligation-document/1",
     "obligationType" : "NOTIFICATION_72H",
-    "documentId" : "30691040-b3f2-4029-b13b-3c999d4ac36b",
-    "incidentId" : "8122dc9c-d158-42b6-8045-4c1174039945",
-    "dueAt" : "2026-12-15T13:17:59Z",
+    "documentId" : "6b43cdef-3f35-45c4-9a04-401c055c55e2",
+    "incidentId" : "d4814d46-11f8-478c-bcb0-77a4a3ec2a5f",
+    "dueAt" : "2026-12-29T09:32:50Z",
     "fields" : {
       "incidentTitle" : "Ransomware sui server dei sistemi clinici",
       "affectedService" : "SISTEMI_CLINICI",
-      "detectedAt" : "2026-12-12T12:47:59Z",
-      "awareAt" : "2026-12-12T13:17:59Z",
-      "affectedUsers" : 140,
+      "detectedAt" : "2026-12-26T09:02:50Z",
+      "awareAt" : "2026-12-26T09:32:50Z",
+      "affectedUsers" : 2400,
       "outageMinutes" : 95,
       "taxonomyId" : "NIS-ESSENZIALI-2025",
       "taxonomyEntryCode" : "IS-3",
@@ -42,7 +42,7 @@
       "suspectedMalicious" : true,
       "crossBorderImpact" : false,
       "severity" : "ALTA",
-      "impactAssessment" : "Fermo di 95 minuti, 140 operatori impattati.",
+      "impactAssessment" : "Fermo di 95 minuti, 2.400 operatori impattati su 3.000 (80%).",
       "indicatorsOfCompromise" : null,
       "mitigationMeasures" : null
     }

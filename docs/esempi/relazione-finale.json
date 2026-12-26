@@ -1,36 +1,36 @@
 {
   "exportFormat" : "nis2-csirt-export/1",
-  "exportedAt" : "2026-12-12T15:18:00.120946599Z",
+  "exportedAt" : "2026-12-26T11:32:50.850778004Z",
   "document" : {
-    "id" : "1a7c0bf0-3827-4782-aa14-b5333706dea1",
-    "incidentId" : "8122dc9c-d158-42b6-8045-4c1174039945",
+    "id" : "c96b9f77-3db9-4add-a82e-76905f9b3480",
+    "incidentId" : "d4814d46-11f8-478c-bcb0-77a4a3ec2a5f",
     "obligationType" : "FINAL_REPORT",
     "status" : "TRANSMITTED",
-    "dueAt" : "2027-01-12T15:17:59.700700Z",
-    "transmittedAt" : "2026-12-12T15:17:59.889699Z",
+    "dueAt" : "2027-01-26T11:32:50.454994Z",
+    "transmittedAt" : "2026-12-26T11:32:50.607665Z",
     "transmittedLate" : false,
-    "transmittedVersionId" : "4eba469a-1c3c-43e7-8c56-16bf88e756fc"
+    "transmittedVersionId" : "48152ec3-f7c5-4041-abf1-96d200a8f97c"
   },
   "version" : {
-    "id" : "4eba469a-1c3c-43e7-8c56-16bf88e756fc",
+    "id" : "48152ec3-f7c5-4041-abf1-96d200a8f97c",
     "versionNumber" : 2,
     "finalized" : true,
-    "createdAt" : "2026-12-12T15:17:59.862872Z",
-    "contentSha256" : "94081d5d7cbd063b3b50857772bf55d84b78033aec6c92dbc4223063c74514fb",
+    "createdAt" : "2026-12-26T11:32:50.590037Z",
+    "contentSha256" : "ef0b26226ad8eec799b7ac950a5b0b3470adb9f5ad979fd74773dad09fda33bc",
     "integrityVerified" : true
   },
   "content" : {
     "schema" : "nis2-obligation-document/1",
     "obligationType" : "FINAL_REPORT",
-    "documentId" : "1a7c0bf0-3827-4782-aa14-b5333706dea1",
-    "incidentId" : "8122dc9c-d158-42b6-8045-4c1174039945",
-    "dueAt" : "2027-01-12T15:17:59.700700Z",
+    "documentId" : "c96b9f77-3db9-4add-a82e-76905f9b3480",
+    "incidentId" : "d4814d46-11f8-478c-bcb0-77a4a3ec2a5f",
+    "dueAt" : "2027-01-26T11:32:50.454994Z",
     "fields" : {
       "incidentTitle" : "Ransomware sui server dei sistemi clinici",
       "affectedService" : "SISTEMI_CLINICI",
-      "detectedAt" : "2026-12-12T12:47:59Z",
-      "awareAt" : "2026-12-12T13:17:59Z",
-      "affectedUsers" : 140,
+      "detectedAt" : "2026-12-26T09:02:50Z",
+      "awareAt" : "2026-12-26T09:32:50Z",
+      "affectedUsers" : 2400,
       "outageMinutes" : 95,
       "taxonomyId" : "NIS-ESSENZIALI-2025",
       "taxonomyEntryCode" : "IS-1",
@@ -50,17 +50,17 @@
       "crossBorderDetails" : null
     },
     "classificationHistory" : [ {
-      "reclassificationId" : "f9c26f03-ca23-4be5-8eda-fabf5a6a7a64",
+      "reclassificationId" : "3ae4abdd-34c4-4138-8158-2367540e45e5",
       "previousTaxonomyId" : "NIS-ESSENZIALI-2025",
       "previousEntryCode" : "IS-3",
       "previousDescription" : "Il soggetto NIS ha evidenza della violazione dei livelli di servizio attesi dei suoi servizi e/o delle sue attività, sulla base dei livelli di servizio atteso (SL) definiti ai sensi della misura DE.CM-01.",
       "newTaxonomyId" : "NIS-ESSENZIALI-2025",
       "newEntryCode" : "IS-1",
       "newDescription" : "Il soggetto NIS ha evidenza della perdita di riservatezza, verso l’esterno, di dati digitali di sua proprietà o sui quali esercita il controllo, anche parziale.",
-      "reclassifiedAt" : "2026-12-12T15:17:59.787241Z",
+      "reclassifiedAt" : "2026-12-26T11:32:50.524321Z",
       "reason" : "L analisi forense ha rilevato esfiltrazione di referti clinici prima della cifratura.",
       "afterNotificationTransmitted" : true,
-      "notificationVersionId" : "ece81a31-1a62-48d7-80d8-c83e60c54f17"
+      "notificationVersionId" : "5377434f-e5df-4659-a1f3-5867f0aa1018"
     } ]
   }
 }

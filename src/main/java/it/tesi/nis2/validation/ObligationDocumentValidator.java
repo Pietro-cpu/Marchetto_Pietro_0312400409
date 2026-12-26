@@ -50,7 +50,7 @@ public class ObligationDocumentValidator {
 
             if (!f.isApplicableTo(type)) {
                 violations.add(new FieldViolation(key, f.getLabel(), "NOT_APPLICABLE",
-                    "Campo non previsto per l'adempimento " + type));
+                    "Campo non previsto per l'adempimento: " + type.label()));
                 return;
             }
 
@@ -87,7 +87,7 @@ public class ObligationDocumentValidator {
             if (isEmpty(value)) {
                 if (field.requirementFor(type) == Requirement.REQUIRED) {
                     violations.add(new FieldViolation(field.getKey(), field.getLabel(),
-                        "MISSING", "Campo obbligatorio per l'adempimento " + type));
+                        "MISSING", "Campo obbligatorio per la " + type.label()));
                 }
                 continue;
             }
