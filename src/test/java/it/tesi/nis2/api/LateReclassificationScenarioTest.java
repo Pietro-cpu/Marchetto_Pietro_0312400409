@@ -23,7 +23,7 @@ import it.tesi.nis2.entity.ObligationType;
  *
  * <ol>
  *   <li>Ransomware cifra i server dei sistemi clinici: 95 minuti di fermo,
- *       140 operatori sanitari impattati. Classificazione iniziale IS-3
+ *       2.400 operatori sanitari impattati su 3.000 (80%). Classificazione iniziale IS-3
  *       (violazione dei livelli di servizio attesi).</li>
  *   <li>Pre-notifica (24h) e notifica (72h) vengono trasmesse.</li>
  *   <li>L'analisi forense, dopo la notifica, rileva l'esfiltrazione di referti:
@@ -51,7 +51,7 @@ class LateReclassificationScenarioTest extends ApiTestSupport {
         trace.append("Generata da `LateReclassificationScenarioTest`.\n\n");
 
         // 1) Registrazione e classificazione iniziale -----------------------
-        Map<String, Object> body = incidentBody(AffectedService.SISTEMI_CLINICI, 95, 140, false);
+        Map<String, Object> body = incidentBody(AffectedService.SISTEMI_CLINICI, 95, 2400, false);
         body.put("title", "Ransomware sui server dei sistemi clinici");
         body.put("description", "Cifratura dei server applicativi della cartella clinica "
             + "elettronica; reparti in modalità di emergenza cartacea.");
@@ -73,7 +73,7 @@ class LateReclassificationScenarioTest extends ApiTestSupport {
         Map<String, Object> notification = new LinkedHashMap<>(pre);
         notification.put("severity", "ALTA");
         notification.put("impactAssessment",
-            "Fermo dei sistemi clinici per 95 minuti, 140 operatori impattati.");
+            "Fermo dei sistemi clinici per 95 minuti, 2.400 operatori impattati su 3.000.");
         notification.put("indicatorsOfCompromise", "hash del payload, IP del server C2 (simulati)");
         completeAndTransmit(docs.get(ObligationType.NOTIFICATION_72H), notification);
 

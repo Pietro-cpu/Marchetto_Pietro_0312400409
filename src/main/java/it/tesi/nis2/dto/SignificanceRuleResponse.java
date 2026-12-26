@@ -9,8 +9,11 @@ public record SignificanceRuleResponse(
     UUID id,
     AffectedService affectedService,
     Integer outageThresholdMinutes,
-    Integer affectedUsersThreshold,
+    Integer servedUsers,
+    Integer affectedUsersThresholdPercent,
+    Integer minimumAffectedUsers,
     Boolean confidentialityBreachSignificant,
+    Boolean integrityBreachSignificant,
     Boolean active
 ) {
     public static SignificanceRuleResponse fromEntity(SignificanceRule rule) {
@@ -18,8 +21,11 @@ public record SignificanceRuleResponse(
             rule.getId(),
             rule.getAffectedService(),
             rule.getOutageThresholdMinutes(),
-            rule.getAffectedUsersThreshold(),
+            rule.getServedUsers(),
+            rule.getAffectedUsersThresholdPercent(),
+            rule.minimumAffectedUsers(),
             rule.getConfidentialityBreachSignificant(),
+            rule.getIntegrityBreachSignificant(),
             rule.getActive()
         );
     }

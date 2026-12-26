@@ -28,7 +28,7 @@ import it.tesi.nis2.validation.Requirement;
 class ObligationValidationTest extends ApiTestSupport {
 
     private Map<ObligationType, UUID> newFlow(boolean classified) throws Exception {
-        UUID incidentId = createIncident(AffectedService.SISTEMI_CLINICI, 45, 30);
+        UUID incidentId = createIncident(AffectedService.SISTEMI_CLINICI, 45, 400);
         if (classified) {
             classify(incidentId, "IS-3");
         }

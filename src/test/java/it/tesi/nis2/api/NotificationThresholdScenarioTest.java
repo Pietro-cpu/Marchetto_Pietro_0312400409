@@ -18,15 +18,18 @@ import it.tesi.nis2.entity.AffectedService;
  * Scenari di soglia: un incidente immediatamente al di sopra dei criteri
  * dichiarati attiva il flusso di notifica, uno immediatamente al di sotto no.
  *
- * <p>Criteri dichiarati (sezione "Contestualizzazione" della relazione):
+ * <p>Criteri dichiarati (sezione 4.1 della relazione):
  * <pre>
- *   servizio         durata (min)  utenti  violazione riservatezza
- *   CUP                   60         100          no
- *   SISTEMI_CLINICI       30          20          sì
- *   IAM                   30          20          sì
+ *   servizio         durata (min)  bacino  % utenti  utenti minimi  riservatezza  integrità
+ *   CUP                  120        8.000     20%        1.600          sì           sì
+ *   SISTEMI_CLINICI       30        3.000     10%          300          sì           sì
+ *   IAM                   60        9.000     25%        2.250          sì           sì
+ *
+ *   significativo ⇔ (durata ≥ soglia ∧ %utenti ≥ soglia) ∨ riservatezza ∨ integrità
  * </pre>
  * Il valore di soglia è il primo valore che rende l'incidente significativo:
- * "immediatamente sopra" = soglia, "immediatamente sotto" = soglia - 1.
+ * "immediatamente sopra" = soglia, "immediatamente sotto" = soglia - 1 su
+ * uno dei due criteri congiunti, con l'altro raggiunto.
  */
 @DisplayName("Scenari di soglia di significatività")
 class NotificationThresholdScenarioTest extends ApiTestSupport {
@@ -37,19 +40,22 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
 
         JsonNode rules = get("/api/significance-rules");
 
+        // durata, bacino, percentuale, utenti minimi
         Map<String, int[]> declared = Map.of(
-            "CUP", new int[] {60, 100, 0},
-            "SISTEMI_CLINICI", new int[] {30, 20, 1},
-            "IAM", new int[] {30, 20, 1});
+            "CUP", new int[] {120, 8000, 20, 1600},
+            "SISTEMI_CLINICI", new int[] {30, 3000, 10, 300},
+            "IAM", new int[] {60, 9000, 25, 2250});
 
         assertThat(rules.size()).isEqualTo(declared.size());
 
         rules.forEach(rule -> {
             int[] expected = declared.get(rule.path("affectedService").asString());
             assertThat(rule.path("outageThresholdMinutes").asInt()).isEqualTo(expected[0]);
-            assertThat(rule.path("affectedUsersThreshold").asInt()).isEqualTo(expected[1]);
-            assertThat(rule.path("confidentialityBreachSignificant").asBoolean())
-                .isEqualTo(expected[2] == 1);
+            assertThat(rule.path("servedUsers").asInt()).isEqualTo(expected[1]);
+            assertThat(rule.path("affectedUsersThresholdPercent").asInt()).isEqualTo(expected[2]);
+            assertThat(rule.path("minimumAffectedUsers").asInt()).isEqualTo(expected[3]);
+            assertThat(rule.path("confidentialityBreachSignificant").asBoolean()).isTrue();
+            assertThat(rule.path("integrityBreachSignificant").asBoolean()).isTrue();
         });
     }
 
@@ -57,8 +63,8 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
     @DisplayName("Scenario 1 - immediatamente sopra la soglia: il flusso di notifica si attiva")
     void incidentJustAboveThresholdActivatesNotificationFlow() throws Exception {
 
-        // Sistemi clinici: 30 minuti di interruzione = soglia raggiunta
-        UUID incidentId = createIncident(AffectedService.SISTEMI_CLINICI, 30, 19);
+        // Sistemi clinici: 30 minuti e 300 utenti su 3.000 (10%) = entrambe le soglie raggiunte
+        UUID incidentId = createIncident(AffectedService.SISTEMI_CLINICI, 30, 300);
 
         JsonNode documents = post("/api/incidents/" + incidentId + "/obligation-documents", 200);
 
@@ -75,15 +81,19 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
     @DisplayName("Scenario 2 - immediatamente sotto la soglia: il flusso di notifica non si attiva")
     void incidentJustBelowThresholdDoesNotActivateNotificationFlow() throws Exception {
 
-        // Sistemi clinici: 29 minuti e 19 utenti, nessuna perdita di riservatezza
-        UUID incidentId = createIncident(AffectedService.SISTEMI_CLINICI, 29, 19);
+        // Sistemi clinici: durata raggiunta (30 min) ma 299 utenti su 3.000 (9,97%),
+        // nessuna perdita di riservatezza o integrità
+        UUID incidentId = createIncident(AffectedService.SISTEMI_CLINICI, 30, 299);
 
         JsonNode problem = post("/api/incidents/" + incidentId + "/obligation-documents", 422);
 
         assertThat(problem.path("title").asString()).isEqualTo("Flusso di notifica non attivato");
-        assertThat(problem.path("evaluation").path("significant").asBoolean()).isFalse();
-        assertThat(problem.path("evaluation").path("outageThresholdReached").asBoolean()).isFalse();
-        assertThat(problem.path("evaluation").path("affectedUsersThresholdReached").asBoolean()).isFalse();
+        JsonNode evaluation = problem.path("evaluation");
+        assertThat(evaluation.path("significant").asBoolean()).isFalse();
+        assertThat(evaluation.path("outageThresholdReached").asBoolean()).isTrue();
+        assertThat(evaluation.path("affectedUsersThresholdReached").asBoolean()).isFalse();
+        assertThat(evaluation.path("availabilityCriterionMet").asBoolean()).isFalse();
+        assertThat(evaluation.path("minimumAffectedUsers").asInt()).isEqualTo(300);
 
         assertThat(get("/api/incidents/" + incidentId + "/obligation-documents").size()).isZero();
 
@@ -95,17 +105,19 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
     @ParameterizedTest(name = "{0}: durata {1} min, utenti {2} -> significativo = {3}")
     @CsvSource({
         // servizio,        durata, utenti, atteso
-        "CUP,               60,     0,      true",
-        "CUP,               59,     99,     false",
-        "CUP,               0,      100,    true",
-        "SISTEMI_CLINICI,   30,     0,      true",
-        "SISTEMI_CLINICI,   29,     19,     false",
-        "SISTEMI_CLINICI,   0,      20,     true",
-        "IAM,               30,     0,      true",
-        "IAM,               29,     19,     false",
-        "IAM,               0,      20,     true",
+        "CUP,               120,    1600,   true",
+        "CUP,               119,    1600,   false",
+        "CUP,               120,    1599,   false",
+        "CUP,               600,    0,      false",
+        "SISTEMI_CLINICI,   30,     300,    true",
+        "SISTEMI_CLINICI,   29,     300,    false",
+        "SISTEMI_CLINICI,   30,     299,    false",
+        "SISTEMI_CLINICI,   0,      3000,   false",
+        "IAM,               60,     2250,   true",
+        "IAM,               59,     2250,   false",
+        "IAM,               60,     2249,   false",
     })
-    @DisplayName("Confini di soglia per ciascun servizio critico")
+    @DisplayName("Confini di soglia per ciascun servizio critico (durata E percentuale utenti)")
     void thresholdBoundariesForEachService(
             AffectedService service, int outage, int users, boolean expected) throws Exception {
 
@@ -117,13 +129,25 @@ class NotificationThresholdScenarioTest extends ApiTestSupport {
             .isEqualTo(expected);
     }
 
-    @ParameterizedTest(name = "{0}: perdita di riservatezza -> significativo = {1}")
-    @CsvSource({"SISTEMI_CLINICI, true", "IAM, true", "CUP, false"})
-    @DisplayName("Criterio sulla categoria di dati: perdita di riservatezza sotto soglia")
-    void confidentialityBreachCriterion(AffectedService service, boolean expected) throws Exception {
+    @ParameterizedTest(name = "{0}: perdita di riservatezza sotto soglia -> significativo")
+    @CsvSource({"CUP", "SISTEMI_CLINICI", "IAM"})
+    @DisplayName("Criterio indipendente: perdita di riservatezza confermata")
+    void confidentialityBreachCriterion(AffectedService service) throws Exception {
 
         UUID incidentId = createIncident(incidentBody(service, 1, 1, true));
 
-        post("/api/incidents/" + incidentId + "/obligation-documents", expected ? 200 : 422);
+        post("/api/incidents/" + incidentId + "/obligation-documents", 200);
+    }
+
+    @ParameterizedTest(name = "{0}: perdita di integrità sotto soglia -> significativo")
+    @CsvSource({"CUP", "SISTEMI_CLINICI", "IAM"})
+    @DisplayName("Criterio indipendente: perdita di integrità confermata")
+    void integrityBreachCriterion(AffectedService service) throws Exception {
+
+        Map<String, Object> body = incidentBody(service, 1, 1, false);
+        body.put("integrityImpact", true);
+        UUID incidentId = createIncident(body);
+
+        post("/api/incidents/" + incidentId + "/obligation-documents", 200);
     }
 }

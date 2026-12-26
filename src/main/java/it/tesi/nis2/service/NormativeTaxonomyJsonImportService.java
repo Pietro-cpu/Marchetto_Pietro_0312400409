@@ -44,6 +44,9 @@ import it.tesi.nis2.util.Hashing;
 @Service
 public class NormativeTaxonomyJsonImportService {
 
+    private static final org.slf4j.Logger log =
+        org.slf4j.LoggerFactory.getLogger(NormativeTaxonomyJsonImportService.class);
+
     private final ObjectMapper objectMapper;
     private final NormativeTaxonomyVersionRepository versionRepository;
     private final NormativeTaxonomyCategoryRepository categoryRepository;
@@ -110,13 +113,28 @@ public class NormativeTaxonomyJsonImportService {
 
         String taxonomyId = root.path("taxonomyId").asString();
 
-        if (versionRepository.findByTaxonomyId(taxonomyId).isPresent()) {
+        var existing = versionRepository.findByTaxonomyId(taxonomyId);
+
+        if (existing.isPresent()) {
+            // Una versione caricata non viene mai modificata: le classificazioni
+            // già registrate si riferiscono alle sue voci. Se il file è cambiato
+            // lo si segnala: una nuova versione richiede un nuovo taxonomyId.
+            String storedSha = existing.get().getSourceSha256();
+            boolean changed = storedSha != null && !storedSha.equals(Hashing.sha256(bytes));
+            String message = changed
+                ? "ATTENZIONE: il file " + resource.getFilename() + " è diverso da quello "
+                    + "importato (SHA-256 non coincidente). La versione caricata resta invariata: "
+                    + "per una nuova versione usare un nuovo taxonomyId."
+                : "Versione già presente: file ignorato.";
+            if (changed) {
+                log.warn(message);
+            }
             return new NormativeTaxonomyImportResponse(
                 taxonomyId,
                 (int) categoryRepository.countCategories(taxonomyId),
                 (int) entryRepository.countEntries(taxonomyId),
                 true,
-                "Versione già presente: file ignorato.");
+                message);
         }
 
         NormativeTaxonomyVersion version = new NormativeTaxonomyVersion();

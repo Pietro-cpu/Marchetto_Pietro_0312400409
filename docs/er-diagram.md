@@ -53,9 +53,11 @@ erDiagram
         uuid id PK
         varchar affected_service
         int outage_threshold_minutes
-        int affected_users_threshold
         boolean confidentiality_breach_significant
         boolean active
+        int served_users
+        int affected_users_threshold_percent
+        boolean integrity_breach_significant
     }
 
     incident_classifications {

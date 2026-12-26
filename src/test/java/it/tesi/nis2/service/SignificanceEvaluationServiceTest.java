@@ -44,45 +44,62 @@ class SignificanceEvaluationServiceTest {
         rule = new SignificanceRule();
         rule.setAffectedService(AffectedService.SISTEMI_CLINICI);
         rule.setOutageThresholdMinutes(30);
-        rule.setAffectedUsersThreshold(20);
+        rule.setServedUsers(3000);
+        rule.setAffectedUsersThresholdPercent(10);
         rule.setConfidentialityBreachSignificant(true);
+        rule.setIntegrityBreachSignificant(true);
         rule.setActive(true);
     }
 
     private static Incident incident(int outage, int users, Boolean confidentiality) {
+        return incident(outage, users, confidentiality, false);
+    }
+
+    private static Incident incident(int outage, int users, Boolean confidentiality, Boolean integrity) {
         Incident incident = new Incident();
         incident.setAffectedService(AffectedService.SISTEMI_CLINICI);
         incident.setOutageMinutes(outage);
         incident.setAffectedUsers(users);
         incident.setConfidentialityImpact(confidentiality);
+        incident.setIntegrityImpact(integrity);
         return incident;
     }
 
     @Test
-    @DisplayName("Durata pari alla soglia: significativo")
-    void outageAtThresholdIsSignificant() {
-        var result = SignificanceEvaluationService.apply(incident(30, 0, false), rule);
+    @DisplayName("Durata e percentuale utenti pari alle soglie: significativo")
+    void bothThresholdsReachedIsSignificant() {
+        var result = SignificanceEvaluationService.apply(incident(30, 300, false), rule);
         assertThat(result.significant()).isTrue();
+        assertThat(result.availabilityCriterionMet()).isTrue();
+        assertThat(result.affectedUsersPercent()).isEqualTo(10.0);
+        assertThat(result.minimumAffectedUsers()).isEqualTo(300);
+    }
+
+    @Test
+    @DisplayName("Solo la durata raggiunta: non significativo (servono entrambe)")
+    void onlyOutageReachedIsNotSignificant() {
+        var result = SignificanceEvaluationService.apply(incident(500, 299, false), rule);
+        assertThat(result.significant()).isFalse();
         assertThat(result.outageThresholdReached()).isTrue();
         assertThat(result.affectedUsersThresholdReached()).isFalse();
     }
 
     @Test
-    @DisplayName("Utenti pari alla soglia: significativo")
-    void usersAtThresholdIsSignificant() {
-        var result = SignificanceEvaluationService.apply(incident(0, 20, false), rule);
-        assertThat(result.significant()).isTrue();
+    @DisplayName("Solo la percentuale utenti raggiunta: non significativo (servono entrambe)")
+    void onlyUsersReachedIsNotSignificant() {
+        var result = SignificanceEvaluationService.apply(incident(29, 3000, false), rule);
+        assertThat(result.significant()).isFalse();
+        assertThat(result.outageThresholdReached()).isFalse();
         assertThat(result.affectedUsersThresholdReached()).isTrue();
     }
 
     @Test
-    @DisplayName("Un'unità sotto entrambe le soglie: non significativo")
-    void justBelowBothThresholdsIsNotSignificant() {
-        var result = SignificanceEvaluationService.apply(incident(29, 19, false), rule);
-        assertThat(result.significant()).isFalse();
-        assertThat(result.outageThresholdReached()).isFalse();
-        assertThat(result.affectedUsersThresholdReached()).isFalse();
-        assertThat(result.confidentialityBreachTriggered()).isFalse();
+    @DisplayName("Soglia percentuale non intera: arrotondamento per eccesso e confronto esatto")
+    void percentageBoundaryUsesIntegerArithmetic() {
+        rule.setServedUsers(2505);          // 10% = 250,5 -> minimo 251 utenti
+        assertThat(rule.minimumAffectedUsers()).isEqualTo(251);
+        assertThat(SignificanceEvaluationService.apply(incident(30, 251, false), rule).significant()).isTrue();
+        assertThat(SignificanceEvaluationService.apply(incident(30, 250, false), rule).significant()).isFalse();
     }
 
     @Test
@@ -91,6 +108,23 @@ class SignificanceEvaluationServiceTest {
         var result = SignificanceEvaluationService.apply(incident(1, 1, true), rule);
         assertThat(result.significant()).isTrue();
         assertThat(result.confidentialityBreachTriggered()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Perdita di integrità: significativo anche sotto soglia")
+    void integrityBreachIsSignificant() {
+        var result = SignificanceEvaluationService.apply(incident(1, 1, false, true), rule);
+        assertThat(result.significant()).isTrue();
+        assertThat(result.integrityBreachTriggered()).isTrue();
+        assertThat(result.confidentialityBreachTriggered()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Criterio di integrità disattivato: decide solo la soglia")
+    void integrityCriterionDisabled() {
+        rule.setIntegrityBreachSignificant(false);
+        var result = SignificanceEvaluationService.apply(incident(1, 1, false, true), rule);
+        assertThat(result.significant()).isFalse();
     }
 
     @Test
@@ -105,7 +139,7 @@ class SignificanceEvaluationServiceTest {
     @DisplayName("La valutazione registra l'esito sulla scheda incidente")
     void evaluationIsRecordedOnIncident() {
         UUID id = UUID.randomUUID();
-        Incident incident = incident(45, 0, false);
+        Incident incident = incident(45, 400, false);
         when(incidentRepository.findById(id)).thenReturn(Optional.of(incident));
         when(ruleRepository.findByAffectedService(AffectedService.SISTEMI_CLINICI))
             .thenReturn(Optional.of(rule));

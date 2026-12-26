@@ -2,7 +2,7 @@
 
 > Generato dai metadati del database dopo l'applicazione delle migrazioni Flyway
 > (`SchemaDocumentationTest`): non modificare a mano. Le descrizioni provengono
-> dai commenti SQL della migrazione `V4__comments.sql`.
+> dai commenti SQL delle migrazioni `V4__comments.sql` e `V5__soglie_percentuali.sql`.
 
 Tabelle: 13
 
@@ -142,10 +142,12 @@ Criteri di significatività per servizio critico: condizione di attivazione del 
 |---|---|:-:|---|---|
 | `id` | uuid | no | PK | Identificativo della regola |
 | `affected_service` | varchar(255) | no |  | Servizio critico a cui si applica la regola (CUP, SISTEMI_CLINICI, IAM) |
-| `outage_threshold_minutes` | integer | no |  | Durata minima dell'interruzione (minuti) che rende l'incidente significativo |
-| `affected_users_threshold` | integer | no |  | Numero minimo di utenti impattati che rende l'incidente significativo |
-| `confidentiality_breach_significant` | boolean | no |  | Se vero, qualsiasi perdita di riservatezza rende l'incidente significativo |
+| `outage_threshold_minutes` | integer | no |  | Durata minima dell'interruzione (minuti); vale insieme alla soglia percentuale sugli utenti |
+| `confidentiality_breach_significant` | boolean | no |  | Se vero, una perdita di riservatezza confermata rende l'incidente significativo indipendentemente da durata e utenti |
 | `active` | boolean | no |  | Regola in vigore; se falsa la valutazione viene rifiutata |
+| `served_users` | integer | no |  | Bacino di utenza del servizio: base per calcolare la percentuale di utenti impattati |
+| `affected_users_threshold_percent` | integer | no |  | Percentuale minima di utenti impattati sul bacino del servizio (1-100); vale insieme alla soglia di durata |
+| `integrity_breach_significant` | boolean | no |  | Se vero, una perdita di integrità confermata rende l'incidente significativo indipendentemente da durata e utenti |
 
 ## `taxonomy_discrepancies`
 

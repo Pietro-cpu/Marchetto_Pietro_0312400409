@@ -10,7 +10,7 @@ Project Work - CdS Informatica per le Aziende Digitali (L-31), traccia PW 29.
 
 | Requisito della traccia | Dove si trova |
 |---|---|
-| Criteri di significatività come regole che attivano il flusso | `SignificanceEvaluationService`, `V2__significance_rules.sql`, [docs/contesto-e-criteri.md](docs/contesto-e-criteri.md) |
+| Criteri di significatività come regole che attivano il flusso | `SignificanceEvaluationService`, `V5__soglie_percentuali.sql`, [docs/contesto-e-criteri.md](docs/contesto-e-criteri.md) |
 | Tre adempimenti con bozze e riuso dei dati | `ObligationDocumentService`, `DocumentContentAssembler`, UI "Adempimenti" |
 | Validazione differenziata per adempimento | `validation/ObligationField` (catalogo), `ObligationDocumentValidator` |
 | Matrice campi/adempimento generata dal codice | `RequiredFieldMatrix` → [docs/matrice-campi-obbligatori.md](docs/matrice-campi-obbligatori.md) |
@@ -74,7 +74,7 @@ All'avvio vengono caricate automaticamente le tassonomie presenti in
 ./mvnw test
 ```
 
-48 test, nessuna dipendenza esterna. Producono anche:
+56 test, nessuna dipendenza esterna. Producono anche:
 
 - `target/scenario-traces/riclassificazione-tardiva.md`: traccia dello scenario
   con stato, identificativi di versione e hash dei documenti prima e dopo la

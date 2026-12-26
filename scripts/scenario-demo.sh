@@ -29,19 +29,19 @@ step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 AWARE=$(date -u -d '-2 hours' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-2H +%Y-%m-%dT%H:%M:%SZ)
 DETECTED=$(date -u -d '-150 minutes' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-150M +%Y-%m-%dT%H:%M:%SZ)
 
-step "1. Registrazione incidente (95 min di fermo, 140 operatori)"
+step "1. Registrazione incidente (95 min di fermo, 2.400 operatori su 3.000)"
 INCIDENT=$(api POST /api/incidents "{
   \"title\": \"Ransomware sui server dei sistemi clinici\",
   \"description\": \"Cifratura dei server della cartella clinica elettronica; reparti in emergenza cartacea.\",
   \"affectedService\": \"SISTEMI_CLINICI\",
   \"detectedAt\": \"$DETECTED\", \"awareAt\": \"$AWARE\",
-  \"outageMinutes\": 95, \"affectedUsers\": 140,
-  \"confidentialityImpact\": false, \"integrityImpact\": true, \"availabilityImpact\": true
+  \"outageMinutes\": 95, \"affectedUsers\": 2400,
+  \"confidentialityImpact\": false, \"integrityImpact\": false, \"availabilityImpact\": true
 }" | jq -r .id)
 echo "Incidente: $INCIDENT"
 
 step "2. Valutazione di significatività"
-api POST "/api/incidents/$INCIDENT/evaluate-significance" | jq '{significant, outageThresholdReached, affectedUsersThresholdReached, message}'
+api POST "/api/incidents/$INCIDENT/evaluate-significance" | jq '{significant, outageThresholdReached, affectedUsersThresholdReached, availabilityCriterionMet, affectedUsersPercent, message}'
 
 step "3. Classificazione iniziale: NIS-ESSENZIALI-2025 / IS-3"
 api POST "/api/incidents/$INCIDENT/classification" '{"taxonomyId":"NIS-ESSENZIALI-2025","entryCode":"IS-3"}' | jq '{taxonomyId, entryCode}'
@@ -65,7 +65,7 @@ step "5. Pre-notifica (24h): bozza, finalizzazione, trasmissione"
 complete "$PRE" "{ $COMMON }"
 
 step "6. Notifica (72h)"
-complete "$N72" "{ $COMMON, \"severity\":\"ALTA\", \"impactAssessment\":\"Fermo di 95 minuti, 140 operatori impattati.\" }"
+complete "$N72" "{ $COMMON, \"severity\":\"ALTA\", \"impactAssessment\":\"Fermo di 95 minuti, 2.400 operatori impattati su 3.000 (80%).\" }"
 
 api GET "/api/incidents/$INCIDENT/audit-trail" > "$OUT/audit-prima.json"
 

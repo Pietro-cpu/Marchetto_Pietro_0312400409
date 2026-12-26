@@ -23,14 +23,24 @@ public class SignificanceRule {
     @Column(name = "outage_threshold_minutes", nullable = false)
     private Integer outageThresholdMinutes;
 
-    @Column(name = "affected_users_threshold", nullable = false)
-    private Integer affectedUsersThreshold;
+    // Bacino di utenza del servizio: base del calcolo percentuale.
+    @Column(name = "served_users", nullable = false)
+    private Integer servedUsers;
 
-    // Se true, qualsiasi perdita di riservatezza dei dati trattati dal servizio
-    // (es. dati sanitari, credenziali) rende l'incidente significativo
-    // indipendentemente da durata e utenti impattati.
+    // Percentuale minima (1-100) di utenti impattati sul bacino del servizio.
+    // Vale INSIEME alla soglia di durata.
+    @Column(name = "affected_users_threshold_percent", nullable = false)
+    private Integer affectedUsersThresholdPercent;
+
+    // Se true, una perdita di riservatezza confermata dei dati trattati dal
+    // servizio rende l'incidente significativo indipendentemente da durata e utenti.
     @Column(name = "confidentiality_breach_significant", nullable = false)
     private Boolean confidentialityBreachSignificant = false;
+
+    // Se true, una perdita di integrità confermata dei dati trattati dal
+    // servizio rende l'incidente significativo indipendentemente da durata e utenti.
+    @Column(name = "integrity_breach_significant", nullable = false)
+    private Boolean integrityBreachSignificant = false;
 
     @Column(nullable = false)
     private Boolean active;
@@ -65,12 +75,34 @@ public class SignificanceRule {
         this.outageThresholdMinutes = outageThresholdMinutes;
     }
 
-    public Integer getAffectedUsersThreshold() {
-        return affectedUsersThreshold;
+    public Integer getServedUsers() {
+        return servedUsers;
     }
 
-    public void setAffectedUsersThreshold(Integer affectedUsersThreshold) {
-        this.affectedUsersThreshold = affectedUsersThreshold;
+    public void setServedUsers(Integer servedUsers) {
+        this.servedUsers = servedUsers;
+    }
+
+    public Integer getAffectedUsersThresholdPercent() {
+        return affectedUsersThresholdPercent;
+    }
+
+    public void setAffectedUsersThresholdPercent(Integer affectedUsersThresholdPercent) {
+        this.affectedUsersThresholdPercent = affectedUsersThresholdPercent;
+    }
+
+    /** Numero minimo di utenti impattati che raggiunge la soglia percentuale. */
+    public int minimumAffectedUsers() {
+        long product = (long) servedUsers * affectedUsersThresholdPercent;
+        return (int) ((product + 99) / 100);
+    }
+
+    public Boolean getIntegrityBreachSignificant() {
+        return integrityBreachSignificant;
+    }
+
+    public void setIntegrityBreachSignificant(Boolean value) {
+        this.integrityBreachSignificant = value;
     }
 
     public Boolean getConfidentialityBreachSignificant() {

@@ -44,11 +44,16 @@ public class SignificanceRuleController {
                     rule.setOutageThresholdMinutes(
                             request.outageThresholdMinutes());
 
-                    rule.setAffectedUsersThreshold(
-                            request.affectedUsersThreshold());
+                    rule.setServedUsers(request.servedUsers());
+
+                    rule.setAffectedUsersThresholdPercent(
+                            request.affectedUsersThresholdPercent());
 
                     rule.setConfidentialityBreachSignificant(
                             request.confidentialityBreachSignificant());
+
+                    rule.setIntegrityBreachSignificant(
+                            request.integrityBreachSignificant());
 
                     rule.setActive(request.active());
 
