@@ -96,7 +96,7 @@ class IncidentEditTest extends ApiTestSupport {
         UUID id = createIncident(body);
         activateFlow(id);
 
-        OffsetDateTime newAware = OffsetDateTime.parse((String) body.get("awareAt")).plusHours(2);
+        OffsetDateTime newAware = OffsetDateTime.parse((String) body.get("awareAt")).minusHours(2);
         body.put("awareAt", newAware.toString());
         putJson("/api/incidents/" + id, body, 200);
 
@@ -178,5 +178,28 @@ class IncidentEditTest extends ApiTestSupport {
         JsonNode users = notificationForm.path("fields").valueStream()
             .filter(f -> f.path("key").asString().equals("affectedUsers")).findFirst().orElseThrow();
         assertThat(users.path("value").asInt()).isEqualTo(1200);
+    }
+
+    @Test
+    @DisplayName("Rilevamento e presa di conoscenza non possono essere nel futuro")
+    void futureTimesAreRejected() throws Exception {
+
+        String future = OffsetDateTime.now().plusHours(2).toString();
+
+        Map<String, Object> detected = incidentBody(AffectedService.CUP, 30, 100, false);
+        detected.put("detectedAt", future);
+        JsonNode problem = postJson("/api/incidents", detected, 400);
+        assertThat(problem.path("errors").path("detectedAt").asString()).isEqualTo("non può essere nel futuro");
+
+        Map<String, Object> aware = incidentBody(AffectedService.CUP, 30, 100, false);
+        aware.put("awareAt", future);
+        problem = postJson("/api/incidents", aware, 400);
+        assertThat(problem.path("errors").path("awareAt").asString()).isEqualTo("non può essere nel futuro");
+
+        // Vale anche per la modifica di un incidente esistente
+        Map<String, Object> body = incidentBody(AffectedService.CUP, 30, 100, false);
+        UUID id = createIncident(body);
+        body.put("awareAt", future);
+        putJson("/api/incidents/" + id, body, 400);
     }
 }

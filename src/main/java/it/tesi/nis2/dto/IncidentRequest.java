@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import it.tesi.nis2.entity.AffectedService;
@@ -24,9 +25,11 @@ public record IncidentRequest(
     AffectedService affectedService,
 
     @NotNull
+    @PastOrPresent(message = "non può essere nel futuro")
     OffsetDateTime detectedAt,
 
     @NotNull
+    @PastOrPresent(message = "non può essere nel futuro")
     OffsetDateTime awareAt,
 
     @NotNull

@@ -469,6 +469,7 @@ async function prepareIncidentForm() {
     if (!$("detectedAt").value) $("detectedAt").value = toLocalInput(now);
     if (!$("awareAt").value) $("awareAt").value = toLocalInput(now);
 
+    limitToNow();
     await loadRulesOnce();
     updateThresholdPreview();
 }
@@ -515,6 +516,7 @@ async function prepareEditForm(id) {
     $("integrityImpact").value = bool(incident.integrityImpact);
     $("availabilityImpact").value = bool(incident.availabilityImpact);
 
+    limitToNow();
     const notice = $("editNotice");
     if (transmitted.length > 0) {
         const names = transmitted.map(d => OBLIGATION_LABELS[d.obligationType].toLowerCase()).join(", ");
@@ -565,6 +567,13 @@ function updateThresholdPreview() {
         ${percent.toLocaleString("it-IT", { maximumFractionDigits: 2 })}% del bacino.
         La valutazione la esegue il sistema dopo la registrazione.</span>`;
 }
+
+/** Il selettore di data non propone orari futuri: il massimo è l'istante corrente. */
+function limitToNow() {
+    const now = toLocalInput(new Date());
+    ["detectedAt", "awareAt"].forEach(id => $(id).setAttribute("max", now));
+}
+["detectedAt", "awareAt"].forEach(id => $(id).addEventListener("focus", limitToNow));
 
 $("servicePicker").addEventListener("change", updateThresholdPreview);
 $("affectedUsers").addEventListener("input", updateThresholdPreview);
@@ -617,6 +626,15 @@ $("incidentForm").addEventListener("submit", async event => {
         markInvalid($("servicePicker"), "Seleziona il servizio coinvolto");
         valid = false;
     }
+    // Rilevamento e presa di conoscenza non possono essere nel futuro (lo verifica anche il server)
+    for (const id of ["detectedAt", "awareAt"]) {
+        const value = $(id).value;
+        if (value && !$(id).disabled && new Date(value) > new Date()) {
+            markInvalid($(id), "Non può essere nel futuro");
+            valid = false;
+        }
+    }
+
     const editing = state.editing;
     if (editing?.transmitted && $("changeReason").value.trim() === "") {
         markInvalid($("changeReason"), "Motivazione obbligatoria: un documento è già stato trasmesso");
