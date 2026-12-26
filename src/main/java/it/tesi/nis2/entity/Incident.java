@@ -11,52 +11,105 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-//Indica che la classe è un'entità gestita da JPA
+/**
+ * Scheda dell'incidente (tabella {@code incidents}).
+ * <p>
+ * Contiene i dati comuni ai tre adempimenti: servizio coinvolto, orari, durata
+ * dell'interruzione, utenti impattati e impatto su riservatezza, integrità e
+ * disponibilità. Questi valori sono copiati automaticamente in ogni documento di
+ * adempimento, così l'operatore li inserisce una sola volta.
+ */
 @Entity
-//Specifica il nome della tabella nel database
 @Table(name = "incidents")
 public class Incident {
-//Identifica la chiave primaria
+    /**
+     * Identificativo univoco, generato prima del primo salvataggio.
+     */
     @Id
     private UUID id;
-//Configura una colonna
+    /**
+     * Titolo breve dell'incidente.
+     */
     @Column(nullable = false, length = 150)
     private String title;
+    /**
+     * Descrizione libera dell'evento.
+     */
     @Column(nullable = false, length = 3000)
     private String description;
-//Salva un enum come testo
+    /**
+     * Servizio critico coinvolto: determina quale regola di significatività si applica.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
     private AffectedService affectedService;
 
+    /**
+     * Momento in cui l'evento è stato rilevato (non può essere nel futuro).
+     */
     @Column(nullable = false)
     private OffsetDateTime detectedAt;
 
+    /**
+     * Momento della presa di conoscenza dell'incidente: da qui decorrono i termini di 24 e 72 ore.
+     * Non può precedere il rilevamento.
+     */
     @Column(nullable = false)
     private OffsetDateTime awareAt;
 
+    /**
+     * Durata dell'interruzione del servizio in minuti (null se il servizio non si è interrotto).
+     */
     private Integer outageMinutes;
+    /**
+     * Numero di utenti impattati; aggiornabile durante la gestione se l'impatto cambia.
+     */
     @Column(nullable = false)
     private Integer affectedUsers;
+    /**
+     * Perdita di riservatezza confermata (es. esfiltrazione di dati sanitari).
+     */
     private Boolean confidentialityImpact;
+    /**
+     * Perdita di integrità confermata (es. dati clinici alterati).
+     */
     private Boolean integrityImpact;
+    /**
+     * Perdita di disponibilità (servizio non utilizzabile).
+     */
     private Boolean availabilityImpact;
 
+    /**
+     * Stato di gestione: OPEN, UNDER_ASSESSMENT, CLOSED.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private IncidentStatus status;
 
+    /**
+     * Momento della registrazione nel sistema (non modificabile).
+     */
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    // Esito dell'ultima valutazione di significatività: null = non ancora valutato
+    /**
+     * Esito dell'ultima valutazione di significatività: null = non ancora valutato.
+     */
     private Boolean significant;
 
+    /**
+     * Momento dell'ultima valutazione di significatività.
+     */
     private OffsetDateTime significanceEvaluatedAt;
 
+    /**
+     * Costruttore vuoto richiesto da JPA.
+     */
     public Incident() {
     }
-//Esegue un metodo prima del primo salvataggio
+    /**
+     * Valori iniziali impostati da JPA subito prima del primo salvataggio (INSERT).
+     */
     @PrePersist
     protected void onCreate() {
         if (id == null) {

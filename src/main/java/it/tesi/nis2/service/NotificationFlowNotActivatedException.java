@@ -15,6 +15,9 @@ public class NotificationFlowNotActivatedException extends RuntimeException {
         this.evaluation = evaluation;
     }
 
+    /**
+     * Esito dettagliato della valutazione, restituito all'interfaccia per spiegare il rifiuto.
+     */
     public SignificanceEvaluationResponse getEvaluation() {
         return evaluation;
     }

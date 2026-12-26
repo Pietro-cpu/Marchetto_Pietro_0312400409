@@ -5,7 +5,9 @@ import java.util.UUID;
 
 import it.tesi.nis2.entity.IncidentCyberTag;
 
-/** Attributo TC-ACN associato all'incidente. */
+/**
+ * Attributo TC-ACN associato all'incidente, con predicato, valore e forma machinetag MISP.
+ */
 public record CyberTagResponse(
     UUID entryId,
     String machineTag,
@@ -15,6 +17,9 @@ public record CyberTagResponse(
     String valueLabel,
     OffsetDateTime taggedAt
 ) {
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static CyberTagResponse fromEntity(IncidentCyberTag tag) {
         return new CyberTagResponse(
             tag.getEntry().getId(),

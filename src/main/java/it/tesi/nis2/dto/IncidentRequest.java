@@ -11,6 +11,15 @@ import jakarta.validation.constraints.Size;
 
 import it.tesi.nis2.entity.AffectedService;
 
+/**
+ * Dati inviati dall'interfaccia per registrare o modificare un incidente.
+ * <p>
+ * Le annotazioni di Bean Validation ({@code @NotNull}, {@code @Size}, {@code @Min},
+ * {@code @PastOrPresent}) sono verificate da Spring prima di chiamare il controller: una
+ * richiesta non valida è rifiutata con HTTP 400 e l'elenco dei campi errati. I controlli che
+ * coinvolgono più campi (es. presa di conoscenza non precedente al rilevamento) sono invece
+ * in {@code IncidentService}.
+ */
 public record IncidentRequest(
 
     @NotBlank

@@ -4,6 +4,10 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * Nuovi valori di una regola di significatività, validati prima del salvataggio
+ * (es. percentuale fra 1 e 100, bacino di utenti positivo).
+ */
 public record SignificanceRuleRequest(
 
     @NotNull

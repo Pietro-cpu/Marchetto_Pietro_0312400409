@@ -98,6 +98,11 @@ public class ObligationDocumentValidator {
         return violations;
     }
 
+    /**
+     * Controlla che il valore abbia il tipo previsto dal catalogo (testo, e-mail, booleano, intero non
+     * negativo, data/ora ISO-8601, valore di un elenco). Se non è valido restituisce la violazione
+     * con un messaggio che indica cosa era atteso.
+     */
     private java.util.Optional<FieldViolation> checkType(ObligationField field, Object value) {
 
         boolean valid = switch (field.getType()) {
@@ -131,6 +136,9 @@ public class ObligationDocumentValidator {
             code, "Valore non valido: atteso " + expected));
     }
 
+    /**
+     * Vero se il testo è una data/ora ISO-8601 con fuso orario (es. 2026-12-01T10:00:00+01:00).
+     */
     private static boolean isDateTime(String value) {
         try {
             OffsetDateTime.parse(value);
@@ -140,10 +148,16 @@ public class ObligationDocumentValidator {
         }
     }
 
+    /**
+     * Un campo è considerato vuoto se manca oppure contiene solo spazi.
+     */
     static boolean isEmpty(Object value) {
         return value == null || (value instanceof String s && s.isBlank());
     }
 
+    /**
+     * Se ci sono violazioni solleva l'eccezione che le riporta tutte insieme (HTTP 422).
+     */
     private static void throwIfAny(ObligationType type, List<FieldViolation> violations) {
         if (!violations.isEmpty()) {
             throw new ObligationValidationException(type, violations);

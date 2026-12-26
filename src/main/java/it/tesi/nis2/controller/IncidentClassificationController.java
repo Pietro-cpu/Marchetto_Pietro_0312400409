@@ -14,6 +14,13 @@ import it.tesi.nis2.dto.IncidentClassificationResponse;
 import it.tesi.nis2.dto.IncidentReclassificationResponse;
 import it.tesi.nis2.service.IncidentClassificationService;
 
+/**
+ * API di classificazione e riclassificazione di un incidente secondo la tassonomia ammessa.
+ * <p>
+ * La classificazione iniziale assegna una voce della tassonomia (es. ICP-A-1); la
+ * riclassificazione la cambia lasciando traccia dell'evento (classificazione precedente,
+ * nuova, momento e motivazione) senza modificare i documenti già trasmessi.
+ */
 @RestController
 @RequestMapping("/api/incidents/{incidentId}")
 public class IncidentClassificationController {
@@ -25,6 +32,9 @@ public class IncidentClassificationController {
         this.classificationService = classificationService;
     }
 
+    /**
+     * POST /api/incidents/{incidentId}/classification - prima classificazione dell'incidente.
+     */
     @PostMapping("/classification")
     @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     public IncidentClassificationResponse assignInitialClassification(
@@ -35,6 +45,9 @@ public class IncidentClassificationController {
             classificationService.assignInitialClassification(incidentId, request));
     }
 
+    /**
+     * GET /api/incidents/{incidentId}/classification - classificazione corrente.
+     */
     @GetMapping("/classification")
     public IncidentClassificationResponse getCurrentClassification(
             @PathVariable UUID incidentId) {
@@ -43,6 +56,9 @@ public class IncidentClassificationController {
             classificationService.getCurrentClassification(incidentId));
     }
 
+    /**
+     * POST /api/incidents/{incidentId}/reclassifications - cambia la classificazione con motivazione obbligatoria.
+     */
     @PostMapping("/reclassifications")
     @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     public IncidentReclassificationResponse reclassify(
@@ -53,6 +69,9 @@ public class IncidentClassificationController {
             classificationService.reclassify(incidentId, request));
     }
 
+    /**
+     * GET /api/incidents/{incidentId}/reclassifications - storico delle riclassificazioni, dalla più vecchia.
+     */
     @GetMapping("/reclassifications")
     public List<IncidentReclassificationResponse> getHistory(
             @PathVariable UUID incidentId) {

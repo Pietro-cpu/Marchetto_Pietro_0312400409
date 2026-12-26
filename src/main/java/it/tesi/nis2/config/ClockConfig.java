@@ -12,6 +12,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ClockConfig {
 
+    /**
+     * Orologio di sistema usato in produzione; i test possono sostituirlo con un orologio fisso.
+     */
     @Bean
     public Clock clock() {
         return Clock.systemDefaultZone();

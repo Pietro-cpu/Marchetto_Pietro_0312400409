@@ -131,6 +131,9 @@ public enum ObligationField {
         this.allowedValues = allowedValues;
     }
 
+    /**
+     * Obbligatorietà del campo per l'adempimento indicato (O, F oppure non previsto).
+     */
     public Requirement requirementFor(ObligationType obligationType) {
         return switch (obligationType) {
             case PRE_NOTIFICATION -> preNotification;
@@ -139,16 +142,25 @@ public enum ObligationField {
         };
     }
 
+    /**
+     * Vero se il campo fa parte dell'adempimento (obbligatorio o facoltativo).
+     */
     public boolean isApplicableTo(ObligationType obligationType) {
         return requirementFor(obligationType) != NOT_APPLICABLE;
     }
 
+    /**
+     * Campi previsti per l'adempimento, nell'ordine del catalogo (lo stesso del modulo e del PDF).
+     */
     public static List<ObligationField> applicableTo(ObligationType obligationType) {
         return List.of(values()).stream()
             .filter(field -> field.isApplicableTo(obligationType))
             .toList();
     }
 
+    /**
+     * Cerca un campo per chiave; vuoto se la chiave non esiste nel catalogo.
+     */
     public static Optional<ObligationField> byKey(String key) {
         return List.of(values()).stream()
             .filter(field -> field.key.equals(key))

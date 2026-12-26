@@ -4,6 +4,9 @@ import java.util.UUID;
 
 import it.tesi.nis2.entity.TaxonomyPredicate;
 
+/**
+ * Predicato della Tassonomia Cyber ACN.
+ */
 public record TaxonomyPredicateResponse(
     UUID id,
     UUID versionId,
@@ -11,6 +14,9 @@ public record TaxonomyPredicateResponse(
     String expanded,
     String externalUuid
 ) {
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static TaxonomyPredicateResponse fromEntity(TaxonomyPredicate p) {
         return new TaxonomyPredicateResponse(
             p.getId(),

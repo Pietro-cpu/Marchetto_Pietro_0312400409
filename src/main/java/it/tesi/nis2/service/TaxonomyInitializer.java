@@ -36,6 +36,10 @@ public class TaxonomyInitializer implements CommandLineRunner {
         this.mispAcquiredAt = mispAcquiredAt;
     }
 
+    /**
+     * Eseguito da Spring Boot subito dopo l'avvio: importa la Tassonomia Cyber ACN e tutte le
+     * tassonomie normative presenti, registrando nel log l'esito di ciascun file.
+     */
     @Override
     public void run(String... args) {
 

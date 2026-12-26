@@ -8,9 +8,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import it.tesi.nis2.entity.TaxonomyPredicate;
 
+/**
+ * Accesso ai predicati della Tassonomia Cyber ACN.
+ */
 public interface TaxonomyPredicateRepository
         extends JpaRepository<TaxonomyPredicate, UUID> {
 
+    /**
+     * Predicati di una versione.
+     */
     List<TaxonomyPredicate> findByTaxonomyVersionId(UUID versionId);
 
     /** Query di conteggio delle categorie (predicati) della tassonomia ACN. */

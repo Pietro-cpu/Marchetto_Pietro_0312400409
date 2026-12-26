@@ -28,6 +28,10 @@ public record DocumentFormResponse(
     List<FieldViolation> missingForFinalization
 ) {
 
+    /**
+     * Un campo del modulo guidato: chiave, etichetta, origine, tipo, obbligatorietà, valore già noto
+     * e, se riusato, l'adempimento da cui proviene.
+     */
     public record FormField(
         String key,
         String label,

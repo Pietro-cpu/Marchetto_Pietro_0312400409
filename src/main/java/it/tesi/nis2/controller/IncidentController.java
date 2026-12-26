@@ -16,6 +16,9 @@ import it.tesi.nis2.dto.IncidentAuditResponse;
 import it.tesi.nis2.service.IncidentAuditService;
 import it.tesi.nis2.service.IncidentService;
 
+/**
+ * API della scheda incidente: registrazione, consultazione, modifica tracciata e traccia di audit.
+ */
 @RestController
 @RequestMapping("/api/incidents")
 public class IncidentController {
@@ -28,7 +31,10 @@ public class IncidentController {
         this.auditService = auditService;
     }
 
-    // Aggiornamento dei dati di un incidente
+    /**
+     * PUT /api/incidents/{id} - aggiorna i dati dell'incidente. Ogni campo cambiato è registrato
+     * nello storico; dopo una trasmissione serve una motivazione.
+     */
     @PutMapping("/{id}")
     public IncidentResponse update(
             @PathVariable UUID id,
@@ -37,19 +43,26 @@ public class IncidentController {
         return service.update(id, request);
     }
 
-    // Storico delle modifiche ai dati dell'incidente
+    /**
+     * GET /api/incidents/{id}/changes - storico delle modifiche ai dati dell'incidente.
+     */
     @GetMapping("/{id}/changes")
     public List<IncidentChangeResponse> changes(@PathVariable UUID id) {
         return service.changes(id);
     }
 
-    // Traccia completa: documenti, versioni con hash, riclassificazioni
+    /**
+     * GET /api/incidents/{id}/audit-trail - traccia completa: documenti, versioni con hash e verifica
+     * di integrità, riclassificazioni.
+     */
     @GetMapping("/{id}/audit-trail")
     public IncidentAuditResponse auditTrail(@PathVariable UUID id) {
         return auditService.trail(id);
     }
 
-    // Registrazione di un incidente
+    /**
+     * POST /api/incidents - registra un nuovo incidente (HTTP 201).
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public IncidentResponse create(
@@ -58,13 +71,17 @@ public class IncidentController {
         return service.create(request);
     }
 
-    // Elenco degli incidenti
+    /**
+     * GET /api/incidents - elenco degli incidenti.
+     */
     @GetMapping
     public List<IncidentResponse> findAll() {
         return service.findAll();
     }
 
-    // Ricerca di un incidente
+    /**
+     * GET /api/incidents/{id} - dettaglio di un incidente.
+     */
     @GetMapping("/{id}")
     public IncidentResponse findById(@PathVariable UUID id) {
         return service.findById(id);

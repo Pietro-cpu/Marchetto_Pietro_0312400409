@@ -2,6 +2,9 @@ package it.tesi.nis2.dto;
 
 import java.time.LocalDate;
 
+/**
+ * Riepilogo di una versione di tassonomia normativa per l'elenco dell'interfaccia.
+ */
 public record NormativeTaxonomySummaryResponse(
         String taxonomyId,
         String title,

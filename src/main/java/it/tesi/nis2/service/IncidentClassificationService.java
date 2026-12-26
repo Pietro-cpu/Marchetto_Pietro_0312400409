@@ -60,6 +60,11 @@ public class IncidentClassificationService {
         this.policy = policy;
     }
 
+    /**
+     * Prima classificazione dell'incidente. La voce deve esistere nella tassonomia ammessa; il suo
+     * testo ufficiale è copiato nella classificazione. Se esiste già una classificazione: HTTP 409
+     * (per cambiarla si usa la riclassificazione).
+     */
     @Transactional
     public IncidentClassification assignInitialClassification(
             UUID incidentId,
@@ -87,6 +92,15 @@ public class IncidentClassificationService {
         return classificationRepository.save(classification);
     }
 
+    /**
+     * Riclassificazione: cambia la classificazione corrente e registra l'evento con classificazione
+     * precedente, nuova, momento e motivazione.
+     * <p>
+     * È ammessa anche dopo la trasmissione della notifica 72h (riclassificazione tardiva): in quel caso
+     * l'evento registra quale versione della notifica era stata trasmessa, che resta immutata. Non è
+     * più ammessa dopo la finalizzazione della relazione finale, perché la relazione deve esporre lo
+     * storico completo.
+     */
     @Transactional
     public IncidentReclassification reclassify(
             UUID incidentId,
@@ -109,6 +123,7 @@ public class IncidentClassificationService {
             );
         }
 
+        // La relazione finale finalizzata o trasmessa "chiude" lo storico delle classificazioni
         boolean finalReportClosed = documentRepository
             .findByIncident_IdAndObligationType(incidentId, ObligationType.FINAL_REPORT)
             .map(d -> d.getStatus() != ObligationDocumentStatus.DRAFT)
@@ -151,6 +166,7 @@ public class IncidentClassificationService {
             event.setNotificationVersionId(document.getTransmittedVersionId());
         });
 
+        // Prima si salva l'evento (append-only), poi si aggiorna la classificazione corrente
         IncidentReclassification savedEvent =
             reclassificationRepository.save(event);
 
@@ -164,6 +180,9 @@ public class IncidentClassificationService {
         return savedEvent;
     }
 
+    /**
+     * Classificazione corrente dell'incidente; 404 se non è ancora stato classificato.
+     */
     @Transactional(readOnly = true)
     public IncidentClassification getCurrentClassification(UUID incidentId) {
 
@@ -176,6 +195,9 @@ public class IncidentClassificationService {
             ));
     }
 
+    /**
+     * Storico delle riclassificazioni, dalla più vecchia alla più recente.
+     */
     @Transactional(readOnly = true)
     public List<IncidentReclassification> getHistory(UUID incidentId) {
 
@@ -185,7 +207,11 @@ public class IncidentClassificationService {
             .findByIncident_IdOrderByReclassifiedAtAsc(incidentId);
     }
 
-    /** Vincola la classificazione a una voce effettivamente presente nella tassonomia caricata. */
+    /**
+     * Vincola la classificazione alla tassonomia ufficiale: la tassonomia deve essere fra quelle
+     * ammesse dalla configurazione e la voce deve esistere, in modo univoco, fra quelle caricate.
+     * In caso contrario HTTP 422 con il motivo.
+     */
     private NormativeTaxonomyEntry resolveEntry(String taxonomyId, String entryCode) {
 
         if (!policy.isAllowed(taxonomyId)) {
@@ -216,6 +242,9 @@ public class IncidentClassificationService {
         return matches.get(0);
     }
 
+    /**
+     * Carica l'incidente o restituisce 404.
+     */
     private Incident getIncident(UUID incidentId) {
 
         return incidentRepository.findById(incidentId)

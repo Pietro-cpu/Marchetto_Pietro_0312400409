@@ -4,6 +4,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Versione di una tassonomia normativa con tutte le categorie e le voci, e i relativi conteggi.
+ */
 public record NormativeTaxonomyDetailResponse(
         String taxonomyId,
         String title,
@@ -17,6 +20,9 @@ public record NormativeTaxonomyDetailResponse(
         int entriesCount,
         List<CategoryResponse> categories
 ) {
+    /**
+     * Categoria con le sue voci.
+     */
     public record CategoryResponse(
             String categoryCode,
             String name,
@@ -24,6 +30,9 @@ public record NormativeTaxonomyDetailResponse(
             List<EntryResponse> entries
     ) {}
 
+    /**
+     * Voce della tassonomia: codice, testo ufficiale e descrizione breve non ufficiale (se presente).
+     */
     public record EntryResponse(
             String entryCode,
             String description,

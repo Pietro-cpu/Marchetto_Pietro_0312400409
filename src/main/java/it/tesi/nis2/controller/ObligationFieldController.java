@@ -13,11 +13,17 @@ import it.tesi.nis2.validation.RequiredFieldMatrix;
 @RequestMapping("/api/obligation-fields")
 public class ObligationFieldController {
 
+    /**
+     * GET /api/obligation-fields/matrix - matrice in formato JSON, mostrata dall'interfaccia.
+     */
     @GetMapping("/matrix")
     public List<RequiredFieldMatrix.Row> matrix() {
         return RequiredFieldMatrix.rows();
     }
 
+    /**
+     * GET /api/obligation-fields/matrix.md - stessa matrice in Markdown, identica a quella in docs/.
+     */
     @GetMapping(value = "/matrix.md", produces = "text/markdown;charset=UTF-8")
     public String matrixMarkdown() {
         return RequiredFieldMatrix.toMarkdown();

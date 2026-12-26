@@ -55,7 +55,9 @@ public class IncidentCyberTagService {
         this.clock = clock;
     }
 
-    /** Catalogo dell'ultima versione caricata della TC-ACN. */
+    /**
+     * Catalogo dell'ultima versione caricata della TC-ACN, con predicati e valori in ordine alfabetico.
+     */
     @Transactional(readOnly = true)
     public CyberCatalogResponse catalog() {
 
@@ -79,6 +81,9 @@ public class IncidentCyberTagService {
             version.getSourceVersion(), version.getSourceUrl(), predicates);
     }
 
+    /**
+     * Attributi TC-ACN dell'incidente.
+     */
     @Transactional(readOnly = true)
     public List<CyberTagResponse> tags(UUID incidentId) {
         incident(incidentId);
@@ -87,7 +92,11 @@ public class IncidentCyberTagService {
             .toList();
     }
 
-    /** Sostituisce l'insieme degli attributi; quelli già presenti mantengono la data. */
+    /**
+     * Sostituisce l'insieme degli attributi dell'incidente con quello richiesto: rimuove quelli non
+     * più presenti e aggiunge i nuovi, mentre quelli già presenti mantengono la data originale.
+     * Non ammesso per un incidente chiuso (409); un valore inesistente è rifiutato (422).
+     */
     @Transactional
     public List<CyberTagResponse> replace(UUID incidentId, List<UUID> entryIds) {
 
@@ -120,7 +129,10 @@ public class IncidentCyberTagService {
         return tags(incidentId);
     }
 
-    /** Machinetag dell'incidente, uno per riga: valore del campo facoltativo dei documenti. */
+    /**
+     * Attributi dell'incidente in forma di machinetag MISP (es. {@code acn:impact="..."}), uno per
+     * riga: è il valore del campo facoltativo "Caratterizzazione Tassonomia Cyber ACN" dei documenti.
+     */
     @Transactional(readOnly = true)
     public String machineTags(UUID incidentId) {
         List<String> tags = tagRepository.findByIncident_IdOrderByTaggedAtAsc(incidentId).stream()
@@ -129,6 +141,9 @@ public class IncidentCyberTagService {
         return tags.isEmpty() ? null : String.join("\n", tags);
     }
 
+    /**
+     * Carica l'incidente o restituisce 404.
+     */
     private Incident incident(UUID incidentId) {
         return incidentRepository.findById(incidentId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Incidente non trovato"));

@@ -32,8 +32,14 @@ import it.tesi.nis2.validation.ObligationField;
 @AutoConfigureMockMvc
 abstract class ApiTestSupport {
 
+    /**
+     * Tassonomia ufficiale usata per classificare gli incidenti nei test.
+     */
     protected static final String TAXONOMY = "DPCM-111-2025-ICP";
 
+    /**
+     * Client HTTP simulato: chiama i controller senza avviare un server web reale.
+     */
     @Autowired
     protected MockMvc mvc;
 
@@ -42,6 +48,10 @@ abstract class ApiTestSupport {
 
     // --- HTTP ---------------------------------------------------------------
 
+    /**
+     * Esegue la richiesta e verifica il codice HTTP atteso; se è diverso il test fallisce mostrando
+     * indirizzo e risposta, così l'errore è subito comprensibile. Restituisce il corpo JSON.
+     */
     protected JsonNode call(MockHttpServletRequestBuilder request, int expectedStatus) throws Exception {
 
         MvcResult result = mvc.perform(request).andReturn();
@@ -56,31 +66,50 @@ abstract class ApiTestSupport {
         return body.isBlank() ? json.createObjectNode() : json.readTree(body);
     }
 
+    /**
+     * POST con corpo JSON.
+     */
     protected JsonNode postJson(String url, Object body, int expectedStatus) throws Exception {
         return call(MockMvcRequestBuilders.post(url).contentType(MediaType.APPLICATION_JSON)
             .content(json.writeValueAsString(body)), expectedStatus);
     }
 
+    /**
+     * POST senza corpo (es. attivazione del flusso, finalizzazione, trasmissione).
+     */
     protected JsonNode post(String url, int expectedStatus) throws Exception {
         return call(MockMvcRequestBuilders.post(url),
             expectedStatus);
     }
 
+    /**
+     * PUT con corpo JSON (es. salvataggio della bozza, modifica dell'incidente).
+     */
     protected JsonNode putJson(String url, Object body, int expectedStatus) throws Exception {
         return call(MockMvcRequestBuilders.put(url).contentType(MediaType.APPLICATION_JSON)
             .content(json.writeValueAsString(body)), expectedStatus);
     }
 
+    /**
+     * GET che si aspetta HTTP 200.
+     */
     protected JsonNode get(String url) throws Exception {
         return call(MockMvcRequestBuilders.get(url), 200);
     }
 
+    /**
+     * GET di un file (PDF o JSON esportato) come sequenza di byte.
+     */
     protected byte[] getBytes(String url) throws Exception {
         return mvc.perform(MockMvcRequestBuilders.get(url)).andReturn().getResponse().getContentAsByteArray();
     }
 
     // --- Dati di dominio ----------------------------------------------------
 
+    /**
+     * Dati di un incidente di prova: servizio colpito, durata dell'interruzione, utenti coinvolti ed
+     * eventuale violazione di riservatezza; i tempi sono nel passato e in ordine corretto.
+     */
     protected Map<String, Object> incidentBody(
             AffectedService service, int outageMinutes, int affectedUsers,
             Boolean confidentialityImpact) {
@@ -101,15 +130,24 @@ abstract class ApiTestSupport {
         return body;
     }
 
+    /**
+     * Registra un incidente con i valori indicati e restituisce il suo identificativo.
+     */
     protected UUID createIncident(AffectedService service, int outageMinutes, int affectedUsers)
             throws Exception {
         return createIncident(incidentBody(service, outageMinutes, affectedUsers, false));
     }
 
+    /**
+     * Registra un incidente con il corpo indicato e restituisce il suo identificativo.
+     */
     protected UUID createIncident(Map<String, Object> body) throws Exception {
         return UUID.fromString(postJson("/api/incidents", body, 201).path("id").asString());
     }
 
+    /**
+     * Assegna all'incidente la voce indicata della tassonomia ufficiale.
+     */
     protected void classify(UUID incidentId, String entryCode) throws Exception {
         postJson("/api/incidents/" + incidentId + "/classification",
             Map.of("taxonomyId", TAXONOMY, "entryCode", entryCode), 201);
@@ -153,6 +191,9 @@ abstract class ApiTestSupport {
         return fields;
     }
 
+    /**
+     * Salva una bozza del documento con i campi indicati e verifica il codice HTTP atteso.
+     */
     protected JsonNode saveDraft(UUID documentId, Map<String, Object> fields, int expectedStatus)
             throws Exception {
         return postJson("/api/obligation-documents/" + documentId + "/drafts",

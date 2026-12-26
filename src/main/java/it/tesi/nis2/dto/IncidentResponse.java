@@ -7,6 +7,9 @@ import it.tesi.nis2.entity.AffectedService;
 import it.tesi.nis2.entity.Incident;
 import it.tesi.nis2.entity.IncidentStatus;
 
+/**
+ * Dati dell'incidente restituiti dalle API, inclusi stato ed esito della valutazione di significatività.
+ */
 public record IncidentResponse(
     UUID id,
     String title,
@@ -25,6 +28,9 @@ public record IncidentResponse(
     OffsetDateTime createdAt
 ) {
 
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static IncidentResponse fromEntity(Incident incident) {
 
         return new IncidentResponse(

@@ -13,9 +13,15 @@ import it.tesi.nis2.entity.ObligationType;
  */
 public final class RequiredFieldMatrix {
 
+    /**
+     * Classe di sole funzioni statiche: non va istanziata.
+     */
     private RequiredFieldMatrix() {
     }
 
+    /**
+     * Una riga della matrice: il campo e la sua obbligatorietà nei tre adempimenti.
+     */
     public record Row(
         String field,
         String label,
@@ -26,6 +32,9 @@ public final class RequiredFieldMatrix {
         Requirement finalReport
     ) {}
 
+    /**
+     * Righe della matrice, calcolate dal catalogo {@link ObligationField}.
+     */
     public static List<Row> rows() {
         return List.of(ObligationField.values()).stream()
             .map(f -> new Row(
@@ -39,6 +48,9 @@ public final class RequiredFieldMatrix {
             .toList();
     }
 
+    /**
+     * Matrice in formato Markdown, come pubblicata in {@code docs/matrice-campi-obbligatori.md}.
+     */
     public static String toMarkdown() {
 
         StringBuilder md = new StringBuilder();

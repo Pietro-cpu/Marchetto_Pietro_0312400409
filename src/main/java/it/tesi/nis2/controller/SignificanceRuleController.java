@@ -14,6 +14,13 @@ import it.tesi.nis2.entity.AffectedService;
 import it.tesi.nis2.entity.SignificanceRule;
 import it.tesi.nis2.repository.SignificanceRuleRepository;
 
+/**
+ * API delle regole di significatività (soglie per servizio).
+ * <p>
+ * Eccezione documentata alla separazione dei livelli: è un CRUD semplice senza regole di
+ * dominio, quindi usa direttamente il repository. I vincoli sui valori (es. percentuale fra
+ * 1 e 100) sono validati sulla richiesta.
+ */
 @RestController
 @RequestMapping("/api/significance-rules")
 public class SignificanceRuleController {
@@ -24,7 +31,9 @@ public class SignificanceRuleController {
         this.ruleRepository = ruleRepository;
     }
 
-    // Recupera tutte le regole
+    /**
+     * GET /api/significance-rules - regole di tutti i servizi.
+     */
     @GetMapping
     public List<SignificanceRuleResponse> getAllRules() {
         return ruleRepository.findAll()
@@ -33,7 +42,10 @@ public class SignificanceRuleController {
                 .toList();
     }
 
-    // Modifica una regola esistente
+    /**
+     * PUT /api/significance-rules/{service} - modifica le soglie di un servizio. Le nuove soglie
+     * valgono per le valutazioni successive; quelle già registrate non cambiano.
+     */
     @PutMapping("/{service}")
     public ResponseEntity<SignificanceRuleResponse> updateRule(
             @PathVariable AffectedService service,

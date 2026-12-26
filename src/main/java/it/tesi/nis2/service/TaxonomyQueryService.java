@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service;
 import it.tesi.nis2.dto.*;
 import it.tesi.nis2.repository.*;
 
+/**
+ * Consultazione della Tassonomia Cyber ACN caricata (versioni, predicati, valori e conteggi).
+ */
 @Service
 public class TaxonomyQueryService {
 
@@ -26,12 +29,18 @@ public class TaxonomyQueryService {
         this.entryRepository = entryRepository;
     }
 
+    /**
+     * Versioni importate.
+     */
     public List<TaxonomyVersionResponse> getVersions() {
         return versionRepository.findAll().stream()
             .map(TaxonomyVersionResponse::fromEntity)
             .toList();
     }
 
+    /**
+     * Predicati di una versione.
+     */
     public List<TaxonomyPredicateResponse> getPredicates(UUID versionId) {
         return predicateRepository.findByTaxonomyVersionId(versionId)
             .stream()
@@ -39,10 +48,16 @@ public class TaxonomyQueryService {
             .toList();
     }
 
+    /**
+     * Esito della query di conteggio: predicati (categorie) e valori (sottocategorie) della versione.
+     */
     public record TaxonomyCountsResponse(
         UUID versionId, String namespace, Integer sourceVersion,
         long predicatesCount, long entriesCount, String checksum) {}
 
+    /**
+     * Conteggio con query aggregate sul database (COUNT); 404 se la versione non esiste.
+     */
     public TaxonomyCountsResponse getCounts(UUID versionId) {
         var version = versionRepository.findById(versionId)
             .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
@@ -54,6 +69,9 @@ public class TaxonomyQueryService {
             version.getChecksum());
     }
 
+    /**
+     * Valori di un predicato.
+     */
     public List<TaxonomyEntryResponse> getEntries(UUID predicateId) {
         return entryRepository.findByPredicateId(predicateId)
             .stream()

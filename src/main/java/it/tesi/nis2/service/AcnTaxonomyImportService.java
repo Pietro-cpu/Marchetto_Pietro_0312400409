@@ -22,10 +22,21 @@ import it.tesi.nis2.repository.TaxonomyEntryRepository;
 import it.tesi.nis2.repository.TaxonomyPredicateRepository;
 import it.tesi.nis2.repository.TaxonomyVersionRepository;
 
+/**
+ * Importazione della Tassonomia Cyber ACN dal file {@code machinetag.json} in formato MISP.
+ * <p>
+ * Il file è letto da una posizione configurabile ({@code nis2.taxonomy.misp-location}); i
+ * predicati e i loro valori sono salvati nelle tabelle {@code taxonomy_predicates} e
+ * {@code taxonomy_entries}. Una versione già importata (stesso namespace e numero di
+ * versione) non viene importata di nuovo. Del file si conserva l'impronta SHA-256.
+ */
 @Service
 public class AcnTaxonomyImportService {
 
 
+    /**
+     * Indirizzo ufficiale del file sorgente, indicato nella guida ACN alla tassonomia.
+     */
     private static final String SOURCE_URL =
             "https://github.com/MISP/misp-taxonomies/blob/main/acn/machinetag.json";
 
@@ -51,6 +62,10 @@ public class AcnTaxonomyImportService {
         this.entryRepository = entryRepository;
     }
 
+    /**
+     * Importa il file nella transazione corrente e restituisce un messaggio con l'esito.
+     * Se il file è malformato l'intera importazione è annullata (nessun dato parziale).
+     */
     @Transactional
     public String importTaxonomy(LocalDateTime acquiredAt) {
 
@@ -66,6 +81,7 @@ public class AcnTaxonomyImportService {
             AcnTaxonomyFile taxonomy =
                     objectMapper.readValue(jsonBytes, AcnTaxonomyFile.class);
 
+            // Controlli di struttura prima di scrivere qualsiasi riga nel database
             validateTaxonomy(taxonomy);
 
             if (versionRepository
@@ -88,6 +104,7 @@ public class AcnTaxonomyImportService {
 
             version = versionRepository.save(version);
 
+            // Prima i predicati, poi i valori: i valori del file sono raggruppati per nome del predicato
             Map<String, TaxonomyPredicate> predicates = new HashMap<>();
 
             for (AcnTaxonomyFile.PredicateGroup item
@@ -146,6 +163,9 @@ public class AcnTaxonomyImportService {
         }
     }
 
+    /**
+     * Verifica che il file abbia tutti i campi necessari a predicati e valori.
+     */
     private void validateTaxonomy(AcnTaxonomyFile taxonomy) {
 
         if (taxonomy == null
@@ -191,6 +211,9 @@ public class AcnTaxonomyImportService {
         }
     }
 
+    /**
+     * Impronta SHA-256 del file importato, in esadecimale.
+     */
     private String calculateSha256(byte[] content) throws Exception {
 
         MessageDigest digest = MessageDigest.getInstance("SHA-256");

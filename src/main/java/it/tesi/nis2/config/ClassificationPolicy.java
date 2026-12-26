@@ -59,10 +59,16 @@ public class ClassificationPolicy {
         log.info("Tassonomie ammesse per la classificazione: {}", this.allowed);
     }
 
+    /**
+     * Indica se la tassonomia può essere usata per classificare un incidente.
+     */
     public boolean isAllowed(String taxonomyId) {
         return allowed.contains(taxonomyId);
     }
 
+    /**
+     * Elenco delle tassonomie ammesse, usato nei messaggi di errore.
+     */
     public Set<String> allowedTaxonomies() {
         return Set.copyOf(allowed);
     }

@@ -34,27 +34,45 @@ public class ObligationDocumentVersion {
     @JoinColumn(name = "document_id", nullable = false, updatable = false)
     private ObligationDocument document;
 
+    /**
+     * Numero progressivo della versione all'interno del documento (1, 2, 3...).
+     */
     @Column(name = "version_number", nullable = false, updatable = false)
     private int versionNumber;
 
+    /**
+     * Contenuto completo del documento in JSON (snapshot di tutti i campi).
+     */
     @Column(nullable = false, updatable = false, columnDefinition = "TEXT")
     private String content;
 
+    /**
+     * Impronta SHA-256 del contenuto, ricalcolata a ogni consultazione per verificarne l'integrità.
+     */
     @Column(name = "content_sha256", nullable = false, updatable = false, length = 64)
     private String contentSha256;
 
+    /**
+     * true se è la versione prodotta dalla finalizzazione.
+     */
     @Column(nullable = false, updatable = false)
     private boolean finalized;
 
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
+    /**
+     * Valori iniziali impostati prima del salvataggio.
+     */
     @PrePersist
     void prePersist() {
         if (id == null) id = UUID.randomUUID();
         if (createdAt == null) createdAt = OffsetDateTime.now();
     }
 
+    /**
+     * Impedisce a Hibernate di cancellare una versione.
+     */
     @PreRemove
     void preventRemoval() {
         throw new IllegalStateException(

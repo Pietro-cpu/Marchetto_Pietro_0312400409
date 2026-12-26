@@ -19,6 +19,9 @@ import it.tesi.nis2.repository.NormativeTaxonomyCategoryRepository;
 import it.tesi.nis2.repository.NormativeTaxonomyEntryRepository;
 import it.tesi.nis2.repository.NormativeTaxonomyVersionRepository;
 
+/**
+ * Consultazione delle tassonomie normative caricate (in sola lettura).
+ */
 @Service
 @Transactional(readOnly = true)
 public class NormativeTaxonomyQueryService {
@@ -41,6 +44,9 @@ public class NormativeTaxonomyQueryService {
         this.entryRepository = entryRepository;
     }
 
+    /**
+     * Elenco delle versioni caricate, con l'indicazione di quelle ammesse per la classificazione.
+     */
     public List<NormativeTaxonomySummaryResponse> findAll() {
 
         return versionRepository.findAll()
@@ -56,6 +62,10 @@ public class NormativeTaxonomyQueryService {
                 .toList();
     }
 
+    /**
+     * Una versione con categorie e voci nell'ordine del documento ufficiale. A ogni voce è affiancata
+     * la descrizione breve non ufficiale, se disponibile. 404 se la versione non esiste.
+     */
     public NormativeTaxonomyDetailResponse findByTaxonomyId(String taxonomyId) {
 
         NormativeTaxonomyVersion version = versionRepository
@@ -115,6 +125,9 @@ public class NormativeTaxonomyQueryService {
         );
     }
 
+    /**
+     * Solo le categorie (con le voci) di una versione.
+     */
     public List<CategoryResponse> findCategories(String taxonomyId) {
         return findByTaxonomyId(taxonomyId).categories();
     }
@@ -142,6 +155,10 @@ public class NormativeTaxonomyQueryService {
         );
     }
 
+    /**
+     * Esito della query di conteggio: numero di categorie e voci, data di acquisizione e impronta
+     * del file sorgente.
+     */
     public record TaxonomyCountsResponse(
             String taxonomyId,
             long categoriesCount,

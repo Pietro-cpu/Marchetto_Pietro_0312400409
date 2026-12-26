@@ -6,6 +6,9 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
+/**
+ * Versione della Tassonomia Cyber ACN importata dal file in formato MISP (machinetag.json).
+ */
 @Entity
 @Table(name = "taxonomy_versions",
     uniqueConstraints = @UniqueConstraint(
@@ -16,24 +19,36 @@ public class TaxonomyVersion {
     @GeneratedValue
     private UUID id;
 
+    /**
+     * Namespace MISP della tassonomia (per la TC-ACN: {@code acn}).
+     */
     @Column(nullable = false)
     private String namespace;
 
     @Column(nullable = false)
     private String description;
 
+    /**
+     * Numero di versione dichiarato nel file sorgente.
+     */
     @Column(name = "source_version", nullable = false)
     private Integer sourceVersion;
 
     @Column(name = "source_url", length = 1000)
     private String sourceUrl;
 
+    /**
+     * Data di acquisizione del file e momento dell'importazione.
+     */
     @Column(name = "acquired_at", nullable = false)
     private LocalDateTime acquiredAt;
 
     @Column(name = "imported_at", nullable = false)
     private LocalDateTime importedAt;
 
+    /**
+     * Impronta SHA-256 del file importato.
+     */
     @Column(name = "checksum", length = 64)
     private String checksum;
 

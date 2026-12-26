@@ -45,7 +45,10 @@ public class SignificanceEvaluationService {
         this.ruleRepository = ruleRepository;
     }
 
-    /** Valuta l'incidente e registra l'esito sulla scheda. */
+    /**
+     * Valuta l'incidente indicato e registra l'esito sulla scheda (chiamato dall'API
+     * "Valuta significatività"). Restituisce 404 se l'incidente non esiste.
+     */
     @Transactional
     public SignificanceEvaluationResponse evaluate(UUID incidentId) {
 
@@ -57,6 +60,13 @@ public class SignificanceEvaluationService {
         return evaluateAndRecord(incident);
     }
 
+    /**
+     * Cerca la regola del servizio coinvolto, la applica e salva sull'incidente l'esito e il
+     * momento della valutazione. È usato anche all'attivazione del flusso di notifica, così
+     * l'attivazione si basa sempre su una valutazione aggiornata.
+     * <p>
+     * Errore 409 se per il servizio non esiste una regola o se la regola è disattivata.
+     */
     @Transactional
     public SignificanceEvaluationResponse evaluateAndRecord(Incident incident) {
 
@@ -81,18 +91,27 @@ public class SignificanceEvaluationService {
         return result;
     }
 
-    /** Funzione pura: applica la regola all'incidente senza effetti collaterali. */
+    /**
+     * Applica la regola all'incidente senza effetti collaterali (funzione pura): stesso input,
+     * stesso output. Per questo è verificata direttamente dai test di unità sui valori di soglia.
+     */
     static SignificanceEvaluationResponse apply(Incident incident, SignificanceRule rule) {
 
+        // Valori mancanti trattati come zero: un dato non indicato non può superare una soglia
         int outage = incident.getOutageMinutes() == null ? 0 : incident.getOutageMinutes();
         int users = incident.getAffectedUsers() == null ? 0 : incident.getAffectedUsers();
         int served = rule.getServedUsers();
         int percentThreshold = rule.getAffectedUsersThresholdPercent();
 
+        // Criterio di disponibilità: durata E percentuale di utenti devono essere raggiunte entrambe.
+        // La percentuale è confrontata senza divisioni (utenti × 100 ≥ soglia% × bacino), così il
+        // valore di confine non dipende da arrotondamenti: 300 su 3.000 al 10% è esattamente in soglia.
         boolean outageReached = outage >= rule.getOutageThresholdMinutes();
         boolean usersReached = (long) users * 100 >= (long) percentThreshold * served;
         boolean availabilityCriterion = outageReached && usersReached;
 
+        // Criteri indipendenti: una perdita di riservatezza o integrità confermata basta da sola,
+        // se la regola del servizio la considera significativa
         boolean confidentialityTriggered =
                 Boolean.TRUE.equals(rule.getConfidentialityBreachSignificant())
                 && Boolean.TRUE.equals(incident.getConfidentialityImpact());
@@ -102,8 +121,10 @@ public class SignificanceEvaluationService {
 
         boolean significant = availabilityCriterion || confidentialityTriggered || integrityTriggered;
 
+        // Percentuale con due decimali, solo per mostrarla all'operatore (non usata nel confronto)
         double percent = Math.round(users * 10000.0 / served) / 100.0;
 
+        // Messaggio spiegato all'operatore, distinguendo il caso "una sola soglia raggiunta"
         String message;
         if (significant) {
             message = "Incidente significativo: flusso di notifica al CSIRT Italia attivabile.";

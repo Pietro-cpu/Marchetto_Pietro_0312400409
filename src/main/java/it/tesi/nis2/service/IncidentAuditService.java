@@ -27,6 +27,13 @@ import it.tesi.nis2.repository.ObligationDocumentRepository;
 import it.tesi.nis2.repository.ObligationDocumentVersionRepository;
 import it.tesi.nis2.validation.ObligationField;
 
+/**
+ * Traccia di audit di un incidente: stato, classificazione corrente, documenti con tutte le
+ * versioni (hash ed esito della verifica di integrità) ed eventi di riclassificazione.
+ * <p>
+ * Serve a dimostrare, prima e dopo una riclassificazione tardiva, che i documenti già trasmessi
+ * sono rimasti identici (stesso identificativo di versione, stesso hash, stessa classificazione).
+ */
 @Service
 public class IncidentAuditService {
 
@@ -55,6 +62,9 @@ public class IncidentAuditService {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Fotografia completa dello stato dell'incidente, in sola lettura.
+     */
     @Transactional(readOnly = true)
     public IncidentAuditResponse trail(UUID incidentId) {
 
@@ -87,6 +97,10 @@ public class IncidentAuditService {
                 .stream().map(IncidentReclassificationResponse::fromEntity).toList());
     }
 
+    /**
+     * Riepilogo di una versione: numero, hash, esito della verifica di integrità e codice di
+     * classificazione contenuto nel documento (per mostrare che non cambia dopo la riclassificazione).
+     */
     private VersionTrail versionTrail(ObligationDocumentVersion v) {
 
         Map<String, Object> content = objectMapper.readValue(v.getContent(), MAP_TYPE);

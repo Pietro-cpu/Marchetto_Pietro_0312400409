@@ -85,6 +85,10 @@ const categoriesCache = {};
 // Utilità
 // ---------------------------------------------------------------------
 
+/**
+ * Errore restituito dall'API: conserva il codice HTTP e il ProblemDetail (RFC 9457) con
+ * l'eventuale elenco dei campi non validi.
+ */
 class ApiError extends Error {
     constructor(status, problem) {
         super(problem?.detail || problem?.title || ("Errore HTTP " + status));
@@ -93,6 +97,10 @@ class ApiError extends Error {
     }
 }
 
+/**
+ * Chiamata all'API REST del backend: invia il corpo in JSON e restituisce la risposta già
+ * convertita. Se la risposta è un errore solleva {@link ApiError} con i dettagli del server.
+ */
 async function api(method, url, body) {
 
     const options = { method, headers: {} };
@@ -121,29 +129,47 @@ async function api(method, url, body) {
 
 const $ = id => document.getElementById(id);
 
+/**
+ * Rende sicuro un testo da inserire nella pagina (evita l'iniezione di HTML/script, XSS).
+ */
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
     })[c]);
 }
 
+/**
+ * Data e ora in formato italiano (gg/mm/aa hh:mm); trattino se assente.
+ */
 function formatDate(value) {
     if (!value) return "—";
     return new Date(value).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
 }
 
+/**
+ * Numero con separatore delle migliaia italiano; trattino se assente.
+ */
 function formatNumber(value) {
     return value === null || value === undefined ? "—" : Number(value).toLocaleString("it-IT");
 }
 
+/**
+ * Etichetta colorata (badge); kind = ok, warn, bad... per il colore.
+ */
 function badge(text, kind = "", dot = false) {
     return `<span class="badge ${kind} ${dot ? "dot" : ""}">${escapeHtml(text)}</span>`;
 }
 
+/**
+ * Nome leggibile del servizio critico (es. CUP, Laboratorio analisi).
+ */
 function serviceLabel(service) {
     return SERVICE_LABELS[service] || service;
 }
 
+/**
+ * Messaggio temporaneo in alto nella pagina (conferma o errore).
+ */
 function toast(html, type = "success") {
     const box = $("toast");
     box.innerHTML = `<div class="${type}">${html}</div>`;
@@ -205,6 +231,9 @@ async function exportDocument(documentId, format) {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+/**
+ * Mostra un errore in un messaggio temporaneo.
+ */
 function showError(error) {
     toast(describeError(error), "error");
 }
@@ -225,6 +254,9 @@ function remaining(dueAt) {
     return { text, level };
 }
 
+/**
+ * Elemento HTML con il conto alla rovescia verso il termine (colorato in base all'urgenza).
+ */
 function countdown(dueAt) {
     const r = remaining(dueAt);
     return `<span class="countdown ${r.level}" data-due="${escapeHtml(dueAt)}">${r.text}</span>`;
@@ -243,11 +275,18 @@ setInterval(() => {
 // Navigazione
 // ---------------------------------------------------------------------
 
+/**
+ * Legge la vista corrente dall'hash dell'URL, es. #incidente/{id}/documents.
+ */
 function parseHash() {
     const parts = (location.hash.replace(/^#/, "") || "dashboard").split("/");
     return { view: parts[0], id: parts[1], tab: parts[2] };
 }
 
+/**
+ * Router della SPA: in base all'hash mostra la vista richiesta e ne carica i dati.
+ * È richiamato a ogni cambio di hash (link, pulsanti, tasto indietro del browser).
+ */
 async function route() {
 
     const { view, id, tab } = parseHash();
@@ -286,8 +325,12 @@ async function route() {
     }
 }
 
+// Ogni cambio di hash nell'URL (link, pulsanti, avanti/indietro del browser) cambia vista
 window.addEventListener("hashchange", route);
 
+/**
+ * Apre il dettaglio di un incidente sulla scheda indicata.
+ */
 function openIncident(id, tab = "documents") {
     state.detail = { id, tab };
     const hash = `#incidente/${id}/${tab}`;
@@ -302,6 +345,9 @@ function openIncident(id, tab = "documents") {
 // Incidenti: caricamento, panoramica, elenco
 // ---------------------------------------------------------------------
 
+/**
+ * Carica dall'API l'elenco degli incidenti (usato da panoramica ed elenco).
+ */
 async function loadIncidents() {
 
     try {
@@ -321,17 +367,26 @@ async function loadIncidents() {
     $("navIncidentCount").textContent = state.incidents.length || "";
 }
 
+/**
+ * Badge dell'esito di significatività: significativo, sotto soglia o da valutare.
+ */
 function significanceBadge(incident) {
     if (incident.significant === true) return badge("Significativo", "bad", true);
     if (incident.significant === false) return badge("Sotto soglia", "ok", true);
     return badge("Da valutare", "", true);
 }
 
+/**
+ * Badge dello stato dell'incidente.
+ */
 function statusBadge(status) {
     const [text, kind] = INCIDENT_STATUS[status] || [status, ""];
     return badge(text, kind);
 }
 
+/**
+ * Tabella HTML degli incidenti, con servizio, stato, esito e data di presa di conoscenza.
+ */
 function incidentTable(incidents) {
 
     if (incidents.length === 0) {
@@ -358,6 +413,9 @@ function incidentTable(incidents) {
         </div>`;
 }
 
+/**
+ * Panoramica: incidenti recenti e prossime scadenze degli adempimenti ancora aperti.
+ */
 async function renderDashboard() {
 
     $("recentIncidents").innerHTML = incidentTable(state.incidents.slice(0, 5));
@@ -394,6 +452,9 @@ async function renderDashboard() {
         }).join("");
 }
 
+/**
+ * Elenco completo degli incidenti con filtro per stato e ricerca per titolo.
+ */
 function renderIncidentList() {
 
     const search = state.search.toLowerCase();
@@ -404,11 +465,13 @@ function renderIncidentList() {
     $("incidentList").innerHTML = incidentTable(incidents);
 }
 
+// Un clic su una riga di tabella con data-open apre il dettaglio di quell'incidente
 document.addEventListener("click", event => {
     const row = event.target.closest("[data-open]");
     if (row) openIncident(row.dataset.open);
 });
 
+// Filtro dell'elenco per stato dell'incidente
 $("statusFilters").addEventListener("click", event => {
     const chip = event.target.closest("[data-filter]");
     if (!chip) return;
@@ -417,11 +480,13 @@ $("statusFilters").addEventListener("click", event => {
     renderIncidentList();
 });
 
+// Ricerca per titolo, aggiornata mentre si digita
 $("incidentSearch").addEventListener("input", event => {
     state.search = event.target.value;
     renderIncidentList();
 });
 
+// Pulsante "Aggiorna": ricarica l'elenco dal server
 $("loadIncidents").addEventListener("click", async () => {
     await loadIncidents();
     renderIncidentList();
@@ -431,6 +496,9 @@ $("loadIncidents").addEventListener("click", async () => {
 // Registrazione incidente
 // ---------------------------------------------------------------------
 
+/**
+ * Converte una data nel formato richiesto dai campi datetime-local (aaaa-mm-ggThh:mm, ora locale).
+ */
 function toLocalInput(date) {
     const pad = n => String(n).padStart(2, "0");
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -447,6 +515,9 @@ function setFormMode(editing) {
     $("incidentFormCancel").setAttribute("href", editing ? `#incidente/${editing.id}/documents` : "#incidenti");
 }
 
+/**
+ * Carica una sola volta le soglie di significatività, usate per l'anteprima nel modulo.
+ */
 async function loadRulesOnce() {
     if (Object.keys(state.rules).length === 0) {
         try {
@@ -457,6 +528,9 @@ async function loadRulesOnce() {
     }
 }
 
+/**
+ * Prepara il modulo per registrare un nuovo incidente (valori predefiniti, ora corrente).
+ */
 async function prepareIncidentForm() {
 
     if (state.editing) {
@@ -575,6 +649,7 @@ function limitToNow() {
 }
 ["detectedAt", "awareAt"].forEach(id => $(id).addEventListener("focus", limitToNow));
 
+// L'anteprima delle soglie si aggiorna quando cambiano servizio o numero di utenti
 $("servicePicker").addEventListener("change", updateThresholdPreview);
 $("affectedUsers").addEventListener("input", updateThresholdPreview);
 
@@ -591,22 +666,34 @@ function dateValue(id, editing) {
     return new Date($(id).value).toISOString();
 }
 
+/**
+ * Valore di una scelta Sì/No/Non valutato: true, false oppure null.
+ */
 function optionalBoolean(id) {
     const value = $(id).value;
     return value === "" ? null : value === "true";
 }
 
+/**
+ * Evidenzia un campo del modulo come non valido e mostra il messaggio sotto di esso.
+ */
 function markInvalid(element, message) {
     const field = element.closest(".field");
     field.classList.add("invalid");
     field.insertAdjacentHTML("beforeend", `<span class="field-error">${escapeHtml(message)}</span>`);
 }
 
+/**
+ * Rimuove tutte le evidenziazioni di errore dal modulo.
+ */
 function clearInvalid(form) {
     form.querySelectorAll(".field.invalid").forEach(f => f.classList.remove("invalid"));
     form.querySelectorAll(".field-error").forEach(e => e.remove());
 }
 
+// Invio del modulo incidente: controlli immediati lato browser (campi obbligatori, ore non
+// future, ordine rilevazione/presa di conoscenza), poi POST (registrazione) o PUT (modifica).
+// Gli errori restituiti dal server sono mostrati accanto ai campi interessati.
 $("incidentForm").addEventListener("submit", async event => {
 
     event.preventDefault();
@@ -707,6 +794,10 @@ $("incidentForm").addEventListener("submit", async event => {
 // Dettaglio incidente
 // ---------------------------------------------------------------------
 
+/**
+ * Dettaglio dell'incidente: carica incidente, documenti e classificazione, poi disegna
+ * intestazione, valutazione di significatività, avanzamento degli adempimenti e scheda attiva.
+ */
 async function renderDetail() {
 
     const container = $("incidentDetail");
@@ -756,6 +847,9 @@ async function renderDetail() {
     await renderTab(incident, documents);
 }
 
+/**
+ * Intestazione del dettaglio: titolo, stato, servizio, dati di impatto e pulsanti principali.
+ */
 function renderDetailHead(incident, documents, classification) {
 
     const rule = state.rules[incident.affectedService];
@@ -801,6 +895,9 @@ function renderDetailHead(incident, documents, classification) {
         </div>`;
 }
 
+/**
+ * Riquadro con l'esito della valutazione di significatività e i criteri superati o no.
+ */
 function renderSignificanceCard(incident, documents) {
 
     const evaluation = state.evaluations[incident.id];
@@ -845,6 +942,10 @@ function renderSignificanceCard(incident, documents) {
         </div>`;
 }
 
+/**
+ * Barra di avanzamento dei tre adempimenti (pre-notifica, notifica, relazione finale) con stato
+ * e scadenza di ciascuno.
+ */
 function renderStepper(documents) {
 
     const byType = Object.fromEntries(documents.map(d => [d.obligationType, d]));
@@ -879,6 +980,9 @@ function renderStepper(documents) {
     return `<div class="card"><div class="stepper">${steps}</div></div>`;
 }
 
+/**
+ * Disegna la scheda attiva del dettaglio (adempimenti, classificazione, versioni, traccia).
+ */
 async function renderTab(incident, documents) {
 
     const content = $("tabContent");
@@ -907,6 +1011,9 @@ async function renderTab(incident, documents) {
     }
 }
 
+// Gestione unica dei clic nel dettaglio incidente (delegazione degli eventi): cambio scheda,
+// valutazione, attivazione del flusso, finalizzazione, trasmissione, esportazione...
+// Un solo listener serve tutti i pulsanti, anche quelli creati dopo dal JavaScript.
 $("incidentDetail").addEventListener("click", async event => {
 
     const tab = event.target.closest("[data-tab]");
@@ -1019,6 +1126,9 @@ function captureUnsavedFields() {
     }
 }
 
+/**
+ * Ripristina nel modulo i valori memorizzati da captureUnsavedFields.
+ */
 function restoreUnsavedFields(container) {
     const values = state.detail.unsaved;
     state.detail.unsaved = null;
@@ -1031,6 +1141,8 @@ function restoreUnsavedFields(container) {
     }
 }
 
+// Invio dei moduli del dettaglio: il tipo di modulo è indicato da data-form
+// (bozza del documento, classificazione, riclassificazione, attributi TC-ACN)
 $("incidentDetail").addEventListener("submit", async event => {
 
     const form = event.target;
@@ -1101,6 +1213,7 @@ $("incidentDetail").addEventListener("submit", async event => {
     }
 });
 
+// Cambi di selezione: aggiornano gli elenchi dipendenti (voci della tassonomia, valori TC-ACN)
 $("incidentDetail").addEventListener("change", async event => {
     if (event.target.name === "taxonomyId") {
         await fillEntrySelect(event.target.form);
@@ -1114,6 +1227,9 @@ $("incidentDetail").addEventListener("change", async event => {
 // Adempimenti
 // ---------------------------------------------------------------------
 
+/**
+ * Elenco degli adempimenti dell'incidente con stato, termine e azioni disponibili.
+ */
 function renderDocuments(incident, documents) {
 
     if (documents.length === 0) {
@@ -1164,6 +1280,11 @@ function renderDocuments(incident, documents) {
            L'export riporta la versione trasmessa, altrimenti quella finalizzata o l'ultima bozza.</p>`;
 }
 
+/**
+ * Campo del modulo guidato in base al tipo previsto dal catalogo (testo, e-mail, sì/no, numero,
+ * data, elenco). I campi che arrivano dalla scheda incidente o dalla classificazione sono in
+ * sola lettura: si modificano alla fonte.
+ */
 function renderInput(field, editable) {
 
     const name = escapeHtml(field.key);
@@ -1250,6 +1371,10 @@ async function renderImpactBlock(incident, documents, currentType) {
         </form>`;
 }
 
+/**
+ * Modulo guidato di un adempimento: campi con obbligatorietà, valori già noti o riusati dagli
+ * adempimenti precedenti, errori dell'ultima finalizzazione e pulsanti salva/finalizza/trasmetti/esporta.
+ */
 async function renderDocumentForm(documentId, violations, incident, documents) {
 
     const form = await api("GET", `/api/obligation-documents/${documentId}/form`);
@@ -1354,6 +1479,9 @@ async function renderDocumentForm(documentId, violations, incident, documents) {
         </form>`;
 }
 
+/**
+ * Raccoglie i campi compilati dall'operatore e li salva come nuova versione in bozza.
+ */
 async function saveDraftFromForm(form) {
 
     const fields = {};
@@ -1371,6 +1499,9 @@ async function saveDraftFromForm(form) {
     return api("POST", `/api/obligation-documents/${form.dataset.document}/drafts`, { fields });
 }
 
+/**
+ * Tabella delle versioni del documento con numero, stato, data e hash SHA-256.
+ */
 async function renderVersions(documentId) {
 
     const versions = await api("GET", `/api/obligation-documents/${documentId}/versions`);
@@ -1406,6 +1537,9 @@ async function renderVersions(documentId) {
 // Classificazione
 // ---------------------------------------------------------------------
 
+/**
+ * Elenco delle tassonomie normative (caricato una volta e tenuto in memoria).
+ */
 async function loadTaxonomies() {
     if (!taxonomiesCache) {
         taxonomiesCache = await api("GET", "/api/normative-taxonomies");
@@ -1413,6 +1547,9 @@ async function loadTaxonomies() {
     return taxonomiesCache;
 }
 
+/**
+ * Categorie e voci di una tassonomia (caricate una volta e tenute in memoria).
+ */
 async function loadCategories(taxonomyId) {
     if (!categoriesCache[taxonomyId]) {
         categoriesCache[taxonomyId] = await api("GET",
@@ -1441,12 +1578,18 @@ function taxonomyFields(taxonomies, selected) {
         <div class="entry-description"></div>`;
 }
 
+/**
+ * Riempie gli elenchi delle voci in tutti i moduli di classificazione presenti.
+ */
 async function fillEntrySelects(container) {
     for (const form of container.querySelectorAll("form[data-form=classify], form[data-form=reclassify]")) {
         await fillEntrySelect(form);
     }
 }
 
+/**
+ * Riempie l'elenco delle voci raggruppate per categoria, con la descrizione breve di ciascuna.
+ */
 async function fillEntrySelect(form) {
 
     const categories = await loadCategories(form.elements.taxonomyId.value);
@@ -1477,6 +1620,9 @@ async function fillEntrySelect(form) {
 
 let cyberCatalogCache = null;
 
+/**
+ * Catalogo della Tassonomia Cyber ACN (caricato una volta e tenuto in memoria).
+ */
 async function loadCyberCatalog() {
     if (!cyberCatalogCache) {
         cyberCatalogCache = await api("GET", "/api/taxonomy/catalog");
@@ -1484,6 +1630,9 @@ async function loadCyberCatalog() {
     return cyberCatalogCache;
 }
 
+/**
+ * Riquadro degli attributi TC-ACN dell'incidente, con aggiunta e rimozione.
+ */
 async function renderCyberTags(incidentId, closed) {
 
     const [catalog, tags] = await Promise.all([
@@ -1530,6 +1679,9 @@ async function renderCyberTags(incidentId, closed) {
         </div>`;
 }
 
+/**
+ * Elenco dei valori del predicato TC-ACN scelto, escludendo quelli già assegnati.
+ */
 function fillCyberEntries(form) {
     const catalog = cyberCatalogCache;
     if (!catalog || !form) return;
@@ -1547,6 +1699,10 @@ function fillCyberEntries(form) {
     describe();
 }
 
+/**
+ * Scheda classificazione: classificazione corrente, modulo di classificazione o riclassificazione
+ * (con motivazione) e storico delle riclassificazioni.
+ */
 async function renderClassificationPanel(incidentId, closed = false) {
 
     const taxonomies = await loadTaxonomies();
@@ -1623,6 +1779,9 @@ const FIELD_LABELS = {
     integrityImpact: "Integrità", availabilityImpact: "Disponibilità"
 };
 
+/**
+ * Valore leggibile di un campo nello storico delle modifiche (date, servizio, sì/no).
+ */
 function changeValue(field, value) {
     if (value === null || value === undefined) return `<span class="hint">non valutato</span>`;
     if (field === "detectedAt" || field === "awareAt") return formatDate(value);
@@ -1632,6 +1791,9 @@ function changeValue(field, value) {
     return escapeHtml(value.length > 120 ? value.slice(0, 120) + "…" : value);
 }
 
+/**
+ * Tabella dello storico delle modifiche all'incidente, dalla più recente.
+ */
 function renderChanges(changes) {
     if (changes.length === 0) {
         return `<p class="empty">Nessuna modifica ai dati dopo la registrazione.</p>`;
@@ -1654,6 +1816,10 @@ function renderChanges(changes) {
         </div>`;
 }
 
+/**
+ * Scheda traccia: per ogni documento le versioni con hash e verifica di integrità, gli eventi
+ * di riclassificazione e lo storico delle modifiche ai dati dell'incidente.
+ */
 async function renderAudit(incidentId) {
 
     const [trail, changes] = await Promise.all([
@@ -1700,6 +1866,9 @@ async function renderAudit(incidentId) {
 
 const rulesContainer = $("significanceRules");
 
+/**
+ * Carica le soglie di significatività e le mostra nella vista dedicata.
+ */
 async function loadSignificanceRules() {
     try {
         const rules = await api("GET", "/api/significance-rules");
@@ -1710,10 +1879,17 @@ async function loadSignificanceRules() {
     }
 }
 
+/**
+ * Numero minimo di utenti che corrisponde alla percentuale di soglia (arrotondato per eccesso).
+ */
 function minimumUsers(served, percent) {
     return Math.ceil(served * percent / 100);
 }
 
+/**
+ * Vista delle soglie: per ogni servizio critico durata minima, percentuale di utenti e criteri
+ * di riservatezza e integrità.
+ */
 function renderSignificanceRules(rules) {
 
     if (rules.length === 0) {
@@ -1767,6 +1943,7 @@ function renderSignificanceRules(rules) {
     }).join("");
 }
 
+// Mentre si modificano bacino e percentuale, mostra il numero minimo di utenti risultante
 rulesContainer.addEventListener("input", event => {
     const card = event.target.closest("[data-rule]");
     if (!card) return;
@@ -1778,6 +1955,7 @@ rulesContainer.addEventListener("input", event => {
         : "Inserisci bacino e percentuale";
 });
 
+// Salvataggio delle soglie di un servizio (PUT /api/significance-rules/{servizio})
 rulesContainer.addEventListener("click", async event => {
 
     const button = event.target.closest("button[data-service]");
@@ -1843,6 +2021,9 @@ async function renderCyberTaxonomyCard() {
         </div>`;
 }
 
+/**
+ * Vista tassonomie: tassonomia di classificazione con categorie e voci, e TC-ACN.
+ */
 async function loadTaxonomyView() {
 
     const container = $("taxonomyList");
@@ -1896,6 +2077,9 @@ async function loadTaxonomyView() {
 // Matrice dei campi (generata dal codice)
 // ---------------------------------------------------------------------
 
+/**
+ * Vista matrice: obbligatorietà di ogni campo nei tre adempimenti, generata dal catalogo del server.
+ */
 async function loadMatrix() {
 
     const container = $("fieldMatrix");
@@ -1932,4 +2116,5 @@ async function loadMatrix() {
 // Avvio
 // ---------------------------------------------------------------------
 
+// Prima visualizzazione: mostra la vista indicata dall'URL (predefinita: panoramica)
 route();

@@ -5,6 +5,10 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
+/**
+ * Voce di una tassonomia normativa (es. ICP-A-1, IS-3): è l'elemento su cui si classifica
+ * l'incidente. Il codice è univoco all'interno della categoria.
+ */
 @Entity
 @Table(
     name = "normative_taxonomy_entries",
@@ -21,9 +25,15 @@ public class NormativeTaxonomyEntry {
     @JoinColumn(name = "category_id")
     private NormativeTaxonomyCategory category;
 
+    /**
+     * Codice ufficiale della voce.
+     */
     @Column(nullable = false)
     private String entryCode;
 
+    /**
+     * Testo ufficiale della voce, riportato letteralmente dal documento di origine.
+     */
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
@@ -32,6 +42,9 @@ public class NormativeTaxonomyEntry {
     public NormativeTaxonomyEntry() {
     }
 
+    /**
+     * Genera l'identificativo prima del primo salvataggio.
+     */
     @PrePersist
     public void generateId() {
         if (id == null) {

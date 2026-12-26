@@ -7,6 +7,9 @@ import it.tesi.nis2.entity.ObligationDocument;
 import it.tesi.nis2.entity.ObligationDocumentStatus;
 import it.tesi.nis2.entity.ObligationType;
 
+/**
+ * Stato di un documento di adempimento: tipo, stato, scadenza, trasmissione e versioni.
+ */
 public record ObligationDocumentResponse(
     UUID id,
     UUID incidentId,
@@ -21,6 +24,9 @@ public record ObligationDocumentResponse(
     boolean overdue
 ) {
 
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static ObligationDocumentResponse fromEntity(
             ObligationDocument document, OffsetDateTime now) {
 

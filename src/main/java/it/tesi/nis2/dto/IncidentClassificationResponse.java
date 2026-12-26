@@ -5,6 +5,9 @@ import java.util.UUID;
 
 import it.tesi.nis2.entity.IncidentClassification;
 
+/**
+ * Classificazione corrente dell'incidente: tassonomia, codice, testo ufficiale copiato e momento.
+ */
 public record IncidentClassificationResponse(
     UUID id,
     UUID incidentId,
@@ -13,6 +16,9 @@ public record IncidentClassificationResponse(
     String description,
     OffsetDateTime classifiedAt
 ) {
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static IncidentClassificationResponse fromEntity(IncidentClassification c) {
         return new IncidentClassificationResponse(
             c.getId(),

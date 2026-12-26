@@ -21,6 +21,9 @@ public record IncidentAuditResponse(
     List<IncidentReclassificationResponse> reclassifications
 ) {
 
+    /**
+     * Un documento dell'incidente con stato, versioni finalizzata e trasmessa ed elenco delle versioni.
+     */
     public record DocumentTrail(
         UUID documentId,
         ObligationType obligationType,
@@ -31,6 +34,10 @@ public record IncidentAuditResponse(
         List<VersionTrail> versions
     ) {}
 
+    /**
+     * Una versione: numero, hash SHA-256, esito della verifica di integrità e codice di classificazione
+     * riportato nel contenuto.
+     */
     public record VersionTrail(
         UUID versionId,
         int versionNumber,

@@ -6,6 +6,14 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
+/**
+ * Evento di riclassificazione dell'incidente (tabella {@code incident_reclassifications}).
+ * <p>
+ * È il cuore della gestione della riclassificazione tardiva: invece di modificare i documenti
+ * già trasmessi, si registra un evento con classificazione precedente, nuova, momento e
+ * motivazione. Le colonne sono {@code updatable = false}: una volta registrato, l'evento non
+ * cambia. La relazione finale espone l'elenco di questi eventi.
+ */
 @Entity
 @Table(name = "incident_reclassifications")
 public class IncidentReclassification {
@@ -18,6 +26,9 @@ public class IncidentReclassification {
     @JoinColumn(name = "incident_id", nullable = false)
     private Incident incident;
 
+    /**
+     * Classificazione prima del cambiamento (tassonomia, codice e testo).
+     */
     @Column(nullable = false, updatable = false)
     private String previousTaxonomyId;
 
@@ -27,6 +38,9 @@ public class IncidentReclassification {
     @Column(updatable = false, columnDefinition = "TEXT")
     private String previousDescription;
 
+    /**
+     * Classificazione dopo il cambiamento (tassonomia, codice e testo).
+     */
     @Column(nullable = false, updatable = false)
     private String newTaxonomyId;
 
@@ -36,21 +50,34 @@ public class IncidentReclassification {
     @Column(updatable = false, columnDefinition = "TEXT")
     private String newDescription;
 
+    /**
+     * Motivazione del cambiamento, obbligatoria.
+     */
     @Column(nullable = false, updatable = false, columnDefinition = "TEXT")
     private String reason;
 
+    /**
+     * Momento della riclassificazione.
+     */
     @Column(nullable = false, updatable = false)
     private OffsetDateTime reclassifiedAt;
 
-    // Riferimento alla versione della notifica 72h già trasmessa
+    /**
+     * Versione della notifica 72h già trasmessa al momento della riclassificazione: dimostra quale
+     * documento era stato inviato con la classificazione precedente.
+     */
     @Column(updatable = false)
     private UUID notificationVersionId;
 
-    // true se la riclassificazione è avvenuta dopo la trasmissione della notifica 72h
+    /**
+     * true se la riclassificazione è avvenuta dopo la trasmissione della notifica 72h.
+     */
     @Column(nullable = false, updatable = false)
     private boolean afterNotificationTransmitted;
 
-    // Sarà valorizzato quando verrà creata la versione del rapporto finale
+    /**
+     * Versione della relazione finale che riporta questo evento, valorizzata alla finalizzazione.
+     */
     private UUID finalReportVersionId;
 
     public UUID getId() {

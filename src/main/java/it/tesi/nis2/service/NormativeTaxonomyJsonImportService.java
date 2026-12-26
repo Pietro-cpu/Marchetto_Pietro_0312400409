@@ -52,6 +52,10 @@ public class NormativeTaxonomyJsonImportService {
     private final NormativeTaxonomyCategoryRepository categoryRepository;
     private final NormativeTaxonomyEntryRepository entryRepository;
     private final TransactionTemplate transactionTemplate;
+    /**
+     * Percorso (pattern) dei file da importare: predefinito dentro il jar, ma configurabile anche
+     * su una cartella esterna ({@code file:...}) per aggiornare la tassonomia senza ricompilare.
+     */
     private final String location;
 
     public NormativeTaxonomyJsonImportService(
@@ -71,7 +75,11 @@ public class NormativeTaxonomyJsonImportService {
         this.location = location;
     }
 
-    /** Importa tutti i file trovati nella posizione configurata. */
+    /**
+     * Importa tutti i file trovati nella posizione configurata e restituisce l'esito di ciascuno.
+     * Ogni file è importato in una transazione separata: un errore viene riportato nell'esito di
+     * quel file senza bloccare gli altri.
+     */
     public List<NormativeTaxonomyImportResponse> importAll() {
 
         Resource[] resources;
@@ -98,6 +106,10 @@ public class NormativeTaxonomyJsonImportService {
         return results;
     }
 
+    /**
+     * Importa un singolo file: lettura, controlli di struttura, verifica che la versione non sia
+     * già presente, salvataggio di versione, categorie e voci con l'impronta SHA-256 del file.
+     */
     private NormativeTaxonomyImportResponse importResource(Resource resource) {
 
         byte[] bytes;
@@ -137,6 +149,7 @@ public class NormativeTaxonomyJsonImportService {
                 message);
         }
 
+        // Nuova versione: si registrano i dati della fonte, compresa la data di acquisizione
         NormativeTaxonomyVersion version = new NormativeTaxonomyVersion();
 
         version.setTaxonomyId(taxonomyId);
@@ -192,7 +205,10 @@ public class NormativeTaxonomyJsonImportService {
             "Importazione completata da " + resource.getFilename());
     }
 
-    /** Controlli strutturali sul file prima di scrivere nel database. */
+    /**
+     * Controlli strutturali sul file prima di scrivere nel database: campi obbligatori presenti,
+     * almeno una categoria, ogni categoria con almeno una voce, nessun codice voce duplicato.
+     */
     private static void validate(JsonNode root, String fileName) {
 
         for (String field : List.of("taxonomyId", "title", "sourceDocument",

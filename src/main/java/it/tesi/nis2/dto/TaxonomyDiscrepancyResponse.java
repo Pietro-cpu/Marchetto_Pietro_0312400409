@@ -6,6 +6,9 @@ import java.util.UUID;
 import it.tesi.nis2.entity.MappingStatus;
 import it.tesi.nis2.entity.TaxonomyDiscrepancy;
 
+/**
+ * Riga della tabella delle discrepanze, con il codice e il testo della voce ufficiale.
+ */
 public record TaxonomyDiscrepancyResponse(
     UUID id,
     String taxonomyId,
@@ -21,6 +24,9 @@ public record TaxonomyDiscrepancyResponse(
     LocalDateTime updatedAt
 ) {
 
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static TaxonomyDiscrepancyResponse fromEntity(
             TaxonomyDiscrepancy discrepancy) {
 

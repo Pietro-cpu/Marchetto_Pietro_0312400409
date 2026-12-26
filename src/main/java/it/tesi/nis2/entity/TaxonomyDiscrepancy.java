@@ -5,6 +5,10 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
+/**
+ * Riga della tabella delle discrepanze (tabella {@code taxonomy_discrepancies}): una per voce
+ * ufficiale, con l'esito del confronto fra la fonte e il modello adottato.
+ */
 @Entity
 @Table(
     name = "taxonomy_discrepancies",
@@ -25,19 +29,34 @@ public class TaxonomyDiscrepancy {
     @JoinColumn(name = "entry_id", nullable = false)
     private NormativeTaxonomyEntry entry;
 
+    /**
+     * Riferimento alla voce di origine nel documento ufficiale.
+     */
     @Column(nullable = false, length = 500)
     private String sourceReference;
 
+    /**
+     * Esito: mappatura diretta, parziale (adattamento) o assente.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private MappingStatus mappingStatus;
 
+    /**
+     * Elemento del modello che rappresenta la voce.
+     */
     @Column(columnDefinition = "TEXT")
     private String modelElement;
 
+    /**
+     * Adattamento scelto, se la voce non si mappa direttamente.
+     */
     @Column(columnDefinition = "TEXT")
     private String adaptation;
 
+    /**
+     * Motivazione dell'adattamento o della mappatura.
+     */
     @Column(nullable = false, columnDefinition = "TEXT")
     private String rationale;
 
@@ -47,6 +66,9 @@ public class TaxonomyDiscrepancy {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    /**
+     * Imposta identificativo e date prima del primo salvataggio.
+     */
     @PrePersist
     protected void onCreate() {
         if (id == null) {
@@ -56,6 +78,9 @@ public class TaxonomyDiscrepancy {
         updatedAt = createdAt;
     }
 
+    /**
+     * Aggiorna la data di modifica a ogni salvataggio successivo.
+     */
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();

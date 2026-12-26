@@ -5,7 +5,13 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
-/** Attributo facoltativo della Tassonomia Cyber ACN associato a un incidente. */
+/**
+ * Attributo facoltativo della Tassonomia Cyber ACN associato a un incidente (tabella
+ * {@code incident_cyber_tags}).
+ * <p>
+ * A differenza della classificazione, che è una sola voce, un incidente può avere più
+ * attributi (es. tipo di impatto, vettore, causa). Ogni coppia incidente-attributo è unica.
+ */
 @Entity
 @Table(name = "incident_cyber_tags")
 public class IncidentCyberTag {
@@ -24,6 +30,9 @@ public class IncidentCyberTag {
     @Column(name = "tagged_at", nullable = false, updatable = false)
     private OffsetDateTime taggedAt;
 
+    /**
+     * Costruttore vuoto richiesto da JPA.
+     */
     protected IncidentCyberTag() {
     }
 

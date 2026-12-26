@@ -12,6 +12,7 @@
 <body>
 
     <!-- ============================ BARRA LATERALE ============================ -->
+    <!-- Barra laterale: nome dell'applicazione e menu di navigazione fra le viste -->
     <aside class="sidebar">
         <div class="brand">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z"/><path d="m11 16 3.5 3.5L21 13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -53,6 +54,7 @@
     <!-- ============================ CONTENUTO ============================ -->
     <div class="main">
 
+        <!-- Barra superiore: titolo della vista corrente -->
         <header class="topbar">
             <div>
                 <h1 id="viewTitle">Panoramica</h1>
@@ -63,11 +65,13 @@
                 Nuovo incidente</a>
         </header>
 
+        <!-- Area dei messaggi temporanei (conferme ed errori), letta anche dagli screen reader -->
         <div id="toast" role="status" aria-live="polite"></div>
 
+        <!-- Contenuto: una sezione per vista; il JavaScript mostra solo quella indicata dall'URL (#...) -->
         <main>
 
-            <!-- PANORAMICA -->
+            <!-- PANORAMICA: indicatori, prossime scadenze e incidenti recenti -->
             <section class="view" id="view-dashboard">
                 <div class="kpis">
                     <div class="kpi"><span class="kpi-label">Incidenti registrati</span><span class="kpi-value" id="totalIncidents">0</span></div>
@@ -106,7 +110,7 @@
                 </div>
             </section>
 
-            <!-- ELENCO INCIDENTI -->
+            <!-- ELENCO INCIDENTI: elenco degli incidenti con filtri per stato e ricerca -->
             <section class="view" id="view-incidenti">
                 <div class="card">
                     <div class="toolbar">
@@ -123,12 +127,12 @@
                 </div>
             </section>
 
-            <!-- DETTAGLIO INCIDENTE -->
+            <!-- DETTAGLIO INCIDENTE: il contenuto è generato da app.js (renderDetail) -->
             <section class="view" id="view-incidente">
                 <div id="incidentDetail"></div>
             </section>
 
-            <!-- NUOVO INCIDENTE -->
+            <!-- NUOVO INCIDENTE: modulo di registrazione e modifica dell'incidente (validato da app.js e dal server) -->
             <section class="view" id="view-nuovo">
                 <form id="incidentForm" class="form-layout" novalidate>
                     <div id="editNotice" class="alert info" hidden></div>
@@ -191,6 +195,7 @@
                             </div>
                         </div>
 
+                        <!-- Anteprima informativa delle soglie del servizio scelto -->
                         <div id="thresholdPreview" class="threshold-preview" hidden></div>
 
                         <div class="grid-3">
@@ -238,7 +243,7 @@
                 </form>
             </section>
 
-            <!-- SOGLIE -->
+            <!-- SOGLIE: soglie di significatività per servizio critico (modificabili) -->
             <section class="view" id="view-soglie">
                 <div class="card formula">
                     <h2>Regola di attivazione del flusso</h2>
@@ -251,12 +256,12 @@
                 <div id="significanceRules" class="rules-grid"><p class="empty">Caricamento delle regole…</p></div>
             </section>
 
-            <!-- TASSONOMIE -->
+            <!-- TASSONOMIE: tassonomia di classificazione (DPCM 111/2025) e Tassonomia Cyber ACN -->
             <section class="view" id="view-tassonomie">
                 <div id="taxonomyList" class="taxonomy-grid"><p class="empty">Caricamento…</p></div>
             </section>
 
-            <!-- MATRICE -->
+            <!-- MATRICE: matrice dei campi obbligatori per adempimento, generata dal catalogo del server -->
             <section class="view" id="view-matrice">
                 <div class="card">
                     <div class="card-header">
@@ -278,6 +283,7 @@
         </main>
     </div>
 
+    <!-- Logica dell'interfaccia (SPA in JavaScript senza framework) -->
     <script src="app.js"></script>
 </body>
 </html>

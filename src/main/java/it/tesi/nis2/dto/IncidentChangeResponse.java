@@ -5,6 +5,10 @@ import java.util.UUID;
 
 import it.tesi.nis2.entity.IncidentChange;
 
+/**
+ * Riga dello storico delle modifiche ai dati dell'incidente: campo, valore precedente, nuovo
+ * valore, momento, motivazione e se la modifica è avvenuta dopo una trasmissione.
+ */
 public record IncidentChangeResponse(
     UUID id,
     OffsetDateTime changedAt,
@@ -14,6 +18,9 @@ public record IncidentChangeResponse(
     String reason,
     boolean afterTransmission
 ) {
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static IncidentChangeResponse fromEntity(IncidentChange change) {
         return new IncidentChangeResponse(
             change.getId(),

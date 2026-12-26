@@ -5,6 +5,10 @@ import java.util.UUID;
 
 import it.tesi.nis2.entity.IncidentReclassification;
 
+/**
+ * Evento di riclassificazione come esposto dalle API: classificazione precedente e nuova,
+ * momento, motivazione e riferimento alla notifica già trasmessa.
+ */
 public record IncidentReclassificationResponse(
     UUID id,
     UUID incidentId,
@@ -20,6 +24,9 @@ public record IncidentReclassificationResponse(
     UUID notificationVersionId,
     UUID finalReportVersionId
 ) {
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static IncidentReclassificationResponse fromEntity(IncidentReclassification r) {
         return new IncidentReclassificationResponse(
             r.getId(),

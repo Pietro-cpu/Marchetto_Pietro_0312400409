@@ -43,6 +43,9 @@ import it.tesi.nis2.validation.ObligationField;
 @Service
 public class DocumentExportService {
 
+    /**
+     * Identificativo del formato di esportazione JSON, scritto in ogni file esportato.
+     */
     public static final String EXPORT_FORMAT = "nis2-csirt-export/1";
 
     private static final TypeReference<LinkedHashMap<String, Object>> MAP_TYPE =
@@ -56,11 +59,19 @@ public class DocumentExportService {
         this.clock = clock;
     }
 
-    /** Verifica che il contenuto memorizzato corrisponda all'hash registrato. */
+    /**
+     * Verifica di integrità: ricalcola l'impronta SHA-256 del contenuto memorizzato e la confronta
+     * con quella registrata al salvataggio. Se qualcuno avesse alterato il contenuto nel database,
+     * le due impronte non coinciderebbero.
+     */
     public static boolean verifyIntegrity(ObligationDocumentVersion version) {
         return Hashing.sha256(version.getContent()).equals(version.getContentSha256());
     }
 
+    /**
+     * Struttura dell'esportazione JSON: dati del documento, dati della versione (con hash ed esito
+     * della verifica di integrità) e contenuto completo dell'adempimento.
+     */
     @Transactional(readOnly = true)
     public Map<String, Object> toStructured(ObligationDocumentVersion version) {
 
@@ -95,12 +106,21 @@ public class DocumentExportService {
         return exportDoc;
     }
 
+    /**
+     * Esportazione in JSON indentato, leggibile anche da una persona.
+     */
     @Transactional(readOnly = true)
     public byte[] toJson(ObligationDocumentVersion version) {
         return objectMapper.writer(SerializationFeature.INDENT_OUTPUT)
             .writeValueAsBytes(toStructured(version));
     }
 
+    /**
+     * Esportazione in PDF stampabile con OpenPDF: intestazione con il tipo di adempimento, tabella
+     * dei metadati, tabella dei campi nell'ordine del catalogo e, per la relazione finale, lo storico
+     * della classificazione. Ogni pagina riporta in fondo identificativo e hash della versione, così
+     * un foglio stampato è riconducibile al contenuto memorizzato.
+     */
     @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
     public byte[] toPdf(ObligationDocumentVersion version) {
@@ -137,6 +157,7 @@ public class DocumentExportService {
             "Comunicazione al CSIRT Italia ai sensi del D.Lgs. 138/2024 (NIS2)", normal));
         pdf.add(Chunk.NEWLINE);
 
+        // Una bozza è marcata in modo evidente per non confonderla con il documento da trasmettere
         if (!version.isFinalized()) {
             pdf.add(new Paragraph("BOZZA - documento non finalizzato, non trasmissibile", warning));
             pdf.add(Chunk.NEWLINE);
@@ -159,6 +180,8 @@ public class DocumentExportService {
         }
         pdf.add(body);
 
+        // Requisito della traccia: la relazione finale espone classificazione precedente, nuova,
+        // momento e motivazione di ogni riclassificazione
         if (type == ObligationType.FINAL_REPORT) {
 
             List<Map<String, Object>> history =
@@ -198,11 +221,17 @@ public class DocumentExportService {
         return out.toByteArray();
     }
 
+    /**
+     * Nome del file esportato, es. {@code notification_72h-v2.pdf}.
+     */
     public static String fileName(ObligationDocumentVersion version, String extension) {
         return version.getDocument().getObligationType().name().toLowerCase()
             + "-v" + version.getVersionNumber() + "." + extension;
     }
 
+    /**
+     * Titolo del documento per ciascun adempimento.
+     */
     private static String titleOf(ObligationType type) {
         return switch (type) {
             case PRE_NOTIFICATION -> "Pre-notifica di incidente significativo (24 ore)";
@@ -211,6 +240,9 @@ public class DocumentExportService {
         };
     }
 
+    /**
+     * Tabella a due colonne (etichetta, valore) usata in tutto il PDF.
+     */
     private static PdfPTable table(Font font) {
         PdfPTable t = new PdfPTable(new float[] {35, 65});
         t.setWidthPercentage(100);
@@ -218,6 +250,9 @@ public class DocumentExportService {
         return t;
     }
 
+    /**
+     * Aggiunge una riga etichetta/valore alla tabella.
+     */
     private static void row(PdfPTable table, String label, String value, Font font) {
         PdfPCell l = new PdfPCell(new Phrase(label, FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9)));
         l.setBackgroundColor(new Color(235, 240, 248));
@@ -228,12 +263,18 @@ public class DocumentExportService {
         table.addCell(v);
     }
 
+    /**
+     * Valore in forma leggibile: trattino per i campi vuoti, Sì/No per i valori booleani.
+     */
     private static String display(Object value) {
         if (value == null) return "—";
         if (value instanceof Boolean b) return b ? "Sì" : "No";
         return value.toString();
     }
 
+    /**
+     * Valore in forma testuale, oppure null.
+     */
     private static String str(Object value) {
         return value == null ? null : value.toString();
     }

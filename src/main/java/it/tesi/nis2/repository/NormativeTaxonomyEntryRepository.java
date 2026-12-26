@@ -8,9 +8,15 @@ import org.springframework.data.jpa.repository.Query;
 
 import it.tesi.nis2.entity.NormativeTaxonomyEntry;
 
+/**
+ * Accesso alle voci delle tassonomie normative.
+ */
 public interface NormativeTaxonomyEntryRepository
         extends JpaRepository<NormativeTaxonomyEntry, UUID> {
 
+    /**
+     * Voci di una categoria, nell'ordine del documento ufficiale.
+     */
     List<NormativeTaxonomyEntry> findByCategory_IdOrderBySortOrder(
             UUID categoryId);
 

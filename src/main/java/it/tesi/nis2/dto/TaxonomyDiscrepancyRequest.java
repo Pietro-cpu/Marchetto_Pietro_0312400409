@@ -6,6 +6,10 @@ import jakarta.validation.constraints.Size;
 
 import it.tesi.nis2.entity.MappingStatus;
 
+/**
+ * Compilazione di una riga della tabella delle discrepanze: esito, elemento del modello,
+ * adattamento e motivazione.
+ */
 public record TaxonomyDiscrepancyRequest(
 
     @NotNull

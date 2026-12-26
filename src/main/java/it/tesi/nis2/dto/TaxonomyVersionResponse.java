@@ -5,6 +5,9 @@ import java.util.UUID;
 
 import it.tesi.nis2.entity.TaxonomyVersion;
 
+/**
+ * Versione importata della Tassonomia Cyber ACN.
+ */
 public record TaxonomyVersionResponse(
     UUID id,
     String namespace,
@@ -15,6 +18,9 @@ public record TaxonomyVersionResponse(
     LocalDateTime importedAt,
     String checksum
 ) {
+    /**
+     * Converte l'entità nel formato esposto dalle API.
+     */
     public static TaxonomyVersionResponse fromEntity(TaxonomyVersion v) {
         return new TaxonomyVersionResponse(
             v.getId(), v.getNamespace(), v.getDescription(),

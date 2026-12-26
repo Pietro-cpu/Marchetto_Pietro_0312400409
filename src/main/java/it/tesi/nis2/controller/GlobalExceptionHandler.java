@@ -15,12 +15,25 @@ import it.tesi.nis2.validation.IncidentFieldException;
 import it.tesi.nis2.validation.ObligationValidationException;
 
 /**
- * Traduzione uniforme degli errori di dominio in risposte RFC 9457
- * (application/problem+json).
+ * Traduzione uniforme degli errori in risposte RFC 9457 (application/problem+json).
+ * <p>
+ * I service segnalano gli errori con eccezioni; questa classe le intercetta per tutti i
+ * controller e produce un corpo JSON con {@code status}, {@code title}, {@code detail} e,
+ * quando serve, dettagli aggiuntivi (campi mancanti, errori per campo, esito della
+ * valutazione di significatività). L'interfaccia web usa questi dettagli per evidenziare
+ * i singoli campi del modulo.
+ * <p>
+ * Codici usati: 400 richiesta non valida, 404 risorsa inesistente, 409 operazione in
+ * conflitto con lo stato (es. documento già trasmesso), 422 regola di dominio non
+ * rispettata (es. documento incompleto, incidente sotto soglia).
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /**
+     * Documento di adempimento incompleto o non valido (HTTP 422): restituisce l'elenco dei campi
+     * in violazione, ciascuno con il motivo, per l'adempimento indicato.
+     */
     @ExceptionHandler(ObligationValidationException.class)
     public ProblemDetail handleObligationValidation(ObligationValidationException e) {
 
@@ -34,6 +47,10 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /**
+     * Tentativo di attivare il flusso di notifica per un incidente sotto soglia (HTTP 422):
+     * restituisce l'esito dettagliato di ogni criterio di significatività.
+     */
     @ExceptionHandler(NotificationFlowNotActivatedException.class)
     public ProblemDetail handleFlowNotActivated(NotificationFlowNotActivatedException e) {
 
@@ -44,6 +61,9 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /**
+     * Errori con codice HTTP esplicito sollevati dai service (404, 409, 422...).
+     */
     @ExceptionHandler(ResponseStatusException.class)
     public ProblemDetail handleResponseStatus(ResponseStatusException e) {
 
@@ -53,6 +73,10 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /**
+     * Errori di validazione delle richieste ({@code @NotNull}, {@code @Size}, {@code @PastOrPresent}...),
+     * restituiti come mappa campo → messaggio (HTTP 400).
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleBeanValidation(MethodArgumentNotValidException e) {
 
@@ -68,6 +92,10 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /**
+     * Errori di coerenza fra campi della scheda incidente (es. presa di conoscenza precedente al
+     * rilevamento), nello stesso formato della validazione dei singoli campi (HTTP 400).
+     */
     @ExceptionHandler(IncidentFieldException.class)
     public ProblemDetail handleIncidentFields(IncidentFieldException e) {
 

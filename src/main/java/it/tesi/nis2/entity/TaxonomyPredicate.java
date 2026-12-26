@@ -5,6 +5,10 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
+/**
+ * Predicato della Tassonomia Cyber ACN: una dimensione con cui descrivere l'incidente
+ * (es. impatto, causa, vettore). Ogni predicato ha più valori ({@link TaxonomyEntry}).
+ */
 @Entity
 @Table(name = "taxonomy_predicates",
     uniqueConstraints = @UniqueConstraint(
@@ -19,12 +23,18 @@ public class TaxonomyPredicate {
     @JoinColumn(name = "taxonomy_version_id")
     private TaxonomyVersion taxonomyVersion;
 
+    /**
+     * Nome tecnico del predicato (usato nel machinetag) e nome esteso leggibile.
+     */
     @Column(nullable = false)
     private String value;
 
     @Column(nullable = false)
     private String expanded;
 
+    /**
+     * Identificativo del predicato nel file MISP di origine.
+     */
     @Column(name = "external_uuid", nullable = false, unique = true)
     private String externalUuid;
 

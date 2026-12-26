@@ -29,6 +29,10 @@ import it.tesi.nis2.validation.ObligationField;
 @Component
 public class DocumentContentAssembler {
 
+    /**
+     * Identificativo del formato del contenuto, salvato in ogni versione: se il formato cambiasse,
+     * le versioni già salvate resterebbero riconoscibili.
+     */
     public static final String SCHEMA = "nis2-obligation-document/1";
 
     private final IncidentClassificationRepository classificationRepository;
@@ -61,6 +65,7 @@ public class DocumentContentAssembler {
 
         for (ObligationField field : ObligationField.applicableTo(type)) {
 
+            // Ogni campo prende il valore dalla propria origine dichiarata nel catalogo
             Object value = switch (field.getSource()) {
                 case INCIDENT -> incidentValues.get(field.getKey());
                 case CLASSIFICATION -> classificationValues.get(field.getKey());
@@ -73,7 +78,10 @@ public class DocumentContentAssembler {
         return resolved;
     }
 
-    /** Struttura completa del documento salvata in ogni versione. */
+    /**
+     * Struttura completa del documento salvata in ogni versione: tipo, identificativi, scadenza,
+     * campi e, per la relazione finale, lo storico delle classificazioni.
+     */
     public Map<String, Object> buildContent(
             ObligationDocument document,
             Map<String, Object> resolvedFields) {
@@ -98,7 +106,10 @@ public class DocumentContentAssembler {
         return content;
     }
 
-    /** Estrae i soli campi compilati dall'operatore da una mappa di campi risolti. */
+    /**
+     * Estrae i soli campi compilati dall'operatore da una mappa di campi risolti
+     * (i dati dell'incidente e della classificazione sono sempre ricalcolati).
+     */
     public static Map<String, Object> operatorFieldsOf(Map<String, Object> fields) {
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -110,6 +121,10 @@ public class DocumentContentAssembler {
         return result;
     }
 
+    /**
+     * Storico delle riclassificazioni da riportare nella relazione finale: per ogni evento
+     * classificazione precedente, nuova, momento, motivazione e versione della notifica già trasmessa.
+     */
     private List<Map<String, Object>> classificationHistory(Incident incident) {
 
         List<Map<String, Object>> history = new ArrayList<>();
@@ -136,6 +151,9 @@ public class DocumentContentAssembler {
         return history;
     }
 
+    /**
+     * Valori dei campi che provengono dalla scheda incidente.
+     */
     private static Map<String, Object> incidentValues(Incident incident) {
 
         Map<String, Object> values = new LinkedHashMap<>();
@@ -151,6 +169,9 @@ public class DocumentContentAssembler {
         return values;
     }
 
+    /**
+     * Valori dei campi che provengono dalla classificazione corrente e dagli attributi TC-ACN.
+     */
     private Map<String, Object> classificationValues(Incident incident) {
 
         Map<String, Object> values = new LinkedHashMap<>();
@@ -167,6 +188,9 @@ public class DocumentContentAssembler {
         return values;
     }
 
+    /**
+     * Toglie gli spazi iniziali e finali; un testo vuoto è trattato come campo non compilato.
+     */
     private static Object normalize(Object value) {
         if (value instanceof String s) {
             String trimmed = s.trim();

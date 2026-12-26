@@ -56,6 +56,9 @@ import it.tesi.nis2.validation.ObligationField;
 @Service
 public class ObligationDocumentService {
 
+    /**
+     * Tipo usato da Jackson per rileggere il contenuto JSON di una versione mantenendo l'ordine dei campi.
+     */
     private static final TypeReference<LinkedHashMap<String, Object>> MAP_TYPE =
         new TypeReference<>() {};
 
@@ -92,8 +95,12 @@ public class ObligationDocumentService {
     }
 
     /**
-     * Attiva il flusso di notifica: valuta la significatività e, solo se
-     * l'incidente è significativo, crea i tre documenti con i rispettivi termini.
+     * Attiva il flusso di notifica: valuta la significatività e, solo se l'incidente è
+     * significativo, crea i tre documenti in bozza con i rispettivi termini.
+     * <p>
+     * {@code noRollbackFor}: se l'incidente è sotto soglia viene sollevata un'eccezione (HTTP 422),
+     * ma l'esito della valutazione appena registrato sull'incidente resta salvato.
+     * L'operazione è idempotente: richiamarla non duplica i documenti già esistenti.
      */
     @Transactional(noRollbackFor = NotificationFlowNotActivatedException.class)
     public List<ObligationDocumentResponse> createForIncident(UUID incidentId) {
@@ -106,6 +113,7 @@ public class ObligationDocumentService {
         SignificanceEvaluationResponse evaluation =
             significanceService.evaluateAndRecord(incident);
 
+        // Condizione che attiva il flusso: senza esito positivo nessun documento viene creato
         if (!evaluation.significant()) {
             throw new NotificationFlowNotActivatedException(evaluation);
         }
@@ -116,6 +124,7 @@ public class ObligationDocumentService {
             incident.setStatus(IncidentStatus.UNDER_ASSESSMENT);
         }
 
+        // Termini dell'art. 25 D.Lgs. 138/2024: 24 e 72 ore dalla presa di conoscenza
         createIfMissing(incident, ObligationType.PRE_NOTIFICATION,
             awarenessTime.plusHours(24));
 
@@ -128,6 +137,9 @@ public class ObligationDocumentService {
         return findByIncident(incidentId);
     }
 
+    /**
+     * Crea il documento di un adempimento solo se non esiste già (al massimo uno per tipo).
+     */
     private void createIfMissing(
             Incident incident,
             ObligationType type,
@@ -148,6 +160,10 @@ public class ObligationDocumentService {
         documentRepository.save(document);
     }
 
+    /**
+     * Documenti dell'incidente in ordine di adempimento (pre-notifica, notifica, relazione finale),
+     * con il tempo residuo calcolato rispetto all'istante corrente.
+     */
     @Transactional(readOnly = true)
     public List<ObligationDocumentResponse> findByIncident(UUID incidentId) {
 
@@ -166,7 +182,13 @@ public class ObligationDocumentService {
             .toList();
     }
 
-    /** Salvataggio in bozza: ammessi campi mancanti, rifiutati campi non previsti o di tipo errato. */
+    /**
+     * Salvataggio in bozza: crea una nuova versione del documento.
+     * <p>
+     * In bozza sono ammessi campi mancanti, mentre sono rifiutati i campi non previsti per
+     * l'adempimento o con un tipo errato. Ai campi dell'operatore vengono aggiunti
+     * automaticamente i dati della scheda incidente e della classificazione.
+     */
     @Transactional
     public ObligationDocumentVersionResponse saveDraft(
             UUID documentId,
@@ -185,8 +207,9 @@ public class ObligationDocumentService {
     }
 
     /**
-     * Finalizzazione: il documento viene ricomposto con i dati correnti di
-     * incidente e classificazione, validato in modo completo e congelato.
+     * Finalizzazione: il documento è ricomposto con i dati correnti di incidente e classificazione,
+     * validato in modo completo (tutti i campi obbligatori dell'adempimento) e congelato in una
+     * nuova versione marcata come finalizzata. Se mancano campi: HTTP 422 con l'elenco.
      */
     @Transactional
     public ObligationDocumentVersionResponse finalizeDocument(UUID documentId) {
@@ -202,6 +225,8 @@ public class ObligationDocumentService {
                 "Salvare almeno una bozza prima di finalizzare"
             ));
 
+        // Si riparte dai soli campi compilati dall'operatore nell'ultima bozza: gli altri sono
+        // ricalcolati, così il documento finale riflette i dati più recenti dell'incidente
         Map<String, Object> operatorFields =
             DocumentContentAssembler.operatorFieldsOf(fieldsOf(lastDraft));
 
@@ -221,6 +246,7 @@ public class ObligationDocumentService {
                 .findByIncident_IdOrderByReclassifiedAtAsc(document.getIncident().getId())
                 .stream()
                 .filter(r -> r.getFinalReportVersionId() == null)
+                // (così ogni evento di riclassificazione indica in quale relazione finale è riportato)
                 .forEach(r -> r.setFinalReportVersionId(version.id()));
         }
 
@@ -228,8 +254,11 @@ public class ObligationDocumentService {
     }
 
     /**
-     * Registra la trasmissione (simulata) al CSIRT Italia della versione
-     * finalizzata. Da questo momento il documento è immutabile.
+     * Registra la trasmissione (simulata) al CSIRT Italia della versione finalizzata.
+     * <p>
+     * Regole: si trasmette solo un documento finalizzato e solo se l'adempimento precedente è già
+     * stato trasmesso. Si registra se la trasmissione è avvenuta oltre il termine. Da questo
+     * momento il documento è immutabile.
      */
     @Transactional
     public ObligationDocumentResponse recordTransmission(UUID documentId) {
@@ -244,9 +273,11 @@ public class ObligationDocumentService {
 
         document.setStatus(ObligationDocumentStatus.TRANSMITTED);
         document.setTransmittedAt(now);
+        // La versione trasmessa è quella finalizzata: resterà sempre la stessa, con lo stesso hash
         document.setTransmittedVersionId(document.getFinalizedVersionId());
         document.setTransmittedLate(document.getDueAt() != null && now.isAfter(document.getDueAt()));
 
+        // La relazione finale scade un mese dopo la trasmissione della notifica
         if (document.getObligationType() == ObligationType.NOTIFICATION_72H) {
 
             documentRepository.findByIncident_IdAndObligationType(
@@ -256,13 +287,22 @@ public class ObligationDocumentService {
         }
 
         if (document.getObligationType() == ObligationType.FINAL_REPORT) {
+            // La trasmissione della relazione finale chiude l'incidente
             document.getIncident().setStatus(IncidentStatus.CLOSED);
         }
 
         return ObligationDocumentResponse.fromEntity(document, now);
     }
 
-    /** Modulo guidato con riuso dei dati già inseriti negli adempimenti precedenti. */
+    /**
+     * Prepara il modulo guidato dell'adempimento: elenco dei campi previsti, con obbligatorietà e
+     * valore già noto.
+     * <p>
+     * Riuso dei dati: i campi dell'operatore già compilati negli adempimenti precedenti (es.
+     * referente e sintesi della pre-notifica) sono proposti nel modulo successivo, indicando da
+     * quale adempimento provengono; i campi della scheda incidente e della classificazione sono
+     * sempre presi dai dati correnti.
+     */
     @Transactional(readOnly = true)
     public DocumentFormResponse getForm(UUID documentId) {
 
@@ -334,6 +374,9 @@ public class ObligationDocumentService {
         );
     }
 
+    /**
+     * Tutte le versioni di un documento, dalla prima all'ultima.
+     */
     @Transactional(readOnly = true)
     public List<ObligationDocumentVersionResponse> findVersions(UUID documentId) {
 
@@ -346,6 +389,9 @@ public class ObligationDocumentService {
             .toList();
     }
 
+    /**
+     * Una versione specifica; 404 se non esiste.
+     */
     @Transactional(readOnly = true)
     public ObligationDocumentVersion getVersion(UUID versionId) {
 
@@ -355,7 +401,10 @@ public class ObligationDocumentService {
             ));
     }
 
-    /** Ultima versione utile all'esportazione: trasmessa, altrimenti finalizzata, altrimenti l'ultima bozza. */
+    /**
+     * Versione da esportare: quella trasmessa, altrimenti quella finalizzata, altrimenti l'ultima
+     * bozza. Se il documento non ha ancora versioni: 404 con un messaggio per l'operatore.
+     */
     @Transactional(readOnly = true)
     public ObligationDocumentVersion getExportableVersion(UUID documentId) {
 
@@ -375,6 +424,10 @@ public class ObligationDocumentService {
             ));
     }
 
+    /**
+     * Crea e salva una nuova versione con il contenuto in JSON e la sua impronta SHA-256.
+     * Le versioni non vengono mai modificate: ogni salvataggio aggiunge una riga.
+     */
     private ObligationDocumentVersionResponse createVersion(
             ObligationDocument document,
             Map<String, Object> content,
@@ -398,6 +451,9 @@ public class ObligationDocumentService {
         return ObligationDocumentVersionResponse.fromEntity(version);
     }
 
+    /**
+     * Estrae la mappa dei campi dal contenuto JSON di una versione.
+     */
     @SuppressWarnings("unchecked")
     private Map<String, Object> fieldsOf(ObligationDocumentVersion version) {
 
@@ -409,6 +465,10 @@ public class ObligationDocumentService {
             : Map.of();
     }
 
+    /**
+     * Impone l'ordine di trasmissione: la notifica richiede la pre-notifica già trasmessa, la
+     * relazione finale richiede la notifica già trasmessa (altrimenti HTTP 409).
+     */
     private void requirePreviousTransmitted(ObligationDocument document) {
 
         ObligationType type = document.getObligationType();
@@ -432,6 +492,9 @@ public class ObligationDocumentService {
         }
     }
 
+    /**
+     * Verifica che il documento sia nello stato atteso, altrimenti HTTP 409 con il messaggio indicato.
+     */
     private static void requireStatus(
             ObligationDocument document,
             ObligationDocumentStatus expected,
@@ -442,6 +505,9 @@ public class ObligationDocumentService {
         }
     }
 
+    /**
+     * Carica il documento o restituisce 404.
+     */
     private ObligationDocument getDocument(UUID documentId) {
 
         return documentRepository.findById(documentId)

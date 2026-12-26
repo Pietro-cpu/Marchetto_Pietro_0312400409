@@ -19,6 +19,9 @@ import it.tesi.nis2.repository.NormativeTaxonomyEntryRepository;
 import it.tesi.nis2.repository.NormativeTaxonomyVersionRepository;
 import it.tesi.nis2.repository.TaxonomyDiscrepancyRepository;
 
+/**
+ * Gestione della tabella delle discrepanze fra tassonomia ufficiale e modello adottato.
+ */
 @Service
 public class TaxonomyDiscrepancyService {
 
@@ -39,6 +42,11 @@ public class TaxonomyDiscrepancyService {
         this.discrepancyRepository = discrepancyRepository;
     }
 
+    /**
+     * Crea una riga "non mappata" per ogni voce della tassonomia che non ne ha ancora una, da
+     * compilare poi con esito, adattamento e motivazione. Restituisce il numero di righe create;
+     * le righe già esistenti non vengono toccate.
+     */
     @Transactional
     public int initialize(String taxonomyId) {
 
@@ -94,6 +102,9 @@ public class TaxonomyDiscrepancyService {
         return created;
     }
 
+    /**
+     * Righe della tabella per la versione indicata, nell'ordine delle categorie e delle voci.
+     */
     @Transactional(readOnly = true)
     public List<TaxonomyDiscrepancyResponse> findAll(String taxonomyId) {
 
@@ -129,6 +140,9 @@ public class TaxonomyDiscrepancyService {
         return result;
     }
 
+    /**
+     * Compila o aggiorna una riga della tabella.
+     */
     @Transactional
     public TaxonomyDiscrepancyResponse update(
             UUID discrepancyId,

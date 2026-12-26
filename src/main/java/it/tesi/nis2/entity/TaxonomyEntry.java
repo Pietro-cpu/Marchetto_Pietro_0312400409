@@ -5,6 +5,9 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
+/**
+ * Valore di un predicato della Tassonomia Cyber ACN; è l'attributo che si associa all'incidente.
+ */
 @Entity
 @Table(name = "taxonomy_entries",
     uniqueConstraints = @UniqueConstraint(
@@ -19,17 +22,26 @@ public class TaxonomyEntry {
     @JoinColumn(name = "predicate_id")
     private TaxonomyPredicate predicate;
 
+    /**
+     * Valore tecnico (usato nel machinetag) e forma estesa leggibile.
+     */
     @Column(nullable = false)
     private String value;
 
     @Column(nullable = false)
     private String expanded;
 
+    /**
+     * Descrizione del valore riportata dal file sorgente.
+     */
     @Column(columnDefinition = "TEXT")
     private String description;
 
     private String colour;
 
+    /**
+     * Identificativo del valore nel file MISP di origine.
+     */
     @Column(name = "external_uuid", nullable = false, unique = true)
     private String externalUuid;
 
