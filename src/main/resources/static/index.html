@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIS2 - Gestione incidenti</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%231d4ed8'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ============================ BARRA LATERALE ============================ -->
+    <!-- Barra laterale: nome dell'applicazione e menu di navigazione fra le viste -->
+    <aside class="sidebar">
+        <div class="brand">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z"/><path d="m11 16 3.5 3.5L21 13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div>
+                <strong>NIS2 Incidenti</strong>
+                <span>Notifiche al CSIRT Italia</span>
+            </div>
+        </div>
+
+        <nav>
+            <a href="#dashboard" data-view="dashboard">
+                <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/></svg>
+                Panoramica</a>
+            <a href="#incidenti" data-view="incidenti">
+                <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg>
+                Incidenti <span class="nav-count" id="navIncidentCount"></span></a>
+            <a href="#nuovo" data-view="nuovo">
+                <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>
+                Nuovo incidente</a>
+
+            <p class="nav-section">Configurazione</p>
+            <a href="#soglie" data-view="soglie">
+                <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2zM3 5v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z"/></svg>
+                Soglie di significatività</a>
+            <a href="#tassonomie" data-view="tassonomie">
+                <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2m-1 9H9V9h10zm-4 4H9v-2h6zm4-8H9V5h10z"/></svg>
+                Tassonomie</a>
+            <a href="#matrice" data-view="matrice">
+                <svg viewBox="0 0 24 24"><path d="M3 3v18h18V3zm8 16H5v-6h6zm0-8H5V5h6zm8 8h-6v-6h6zm0-8h-6V5h6z"/></svg>
+                Matrice dei campi</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            D.Lgs. 138/2024, art. 25<br>
+            Pre-notifica 24h · Notifica 72h · Relazione finale 1 mese
+        </div>
+    </aside>
+
+    <!-- ============================ CONTENUTO ============================ -->
+    <div class="main">
+
+        <!-- Barra superiore: titolo della vista corrente -->
+        <header class="topbar">
+            <div>
+                <h1 id="viewTitle">Panoramica</h1>
+                <p id="viewSubtitle"></p>
+            </div>
+            <a href="#nuovo" class="btn primary topbar-action">
+                <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>
+                Nuovo incidente</a>
+        </header>
+
+        <!-- Area dei messaggi temporanei (conferme ed errori), letta anche dagli screen reader -->
+        <div id="toast" role="status" aria-live="polite"></div>
+
+        <!-- Contenuto: una sezione per vista; il JavaScript mostra solo quella indicata dall'URL (#...) -->
+        <main>
+
+            <!-- PANORAMICA: indicatori, prossime scadenze e incidenti recenti -->
+            <section class="view" id="view-dashboard">
+                <div class="kpis">
+                    <div class="kpi"><span class="kpi-label">Incidenti registrati</span><span class="kpi-value" id="totalIncidents">0</span></div>
+                    <div class="kpi kpi-neutral"><span class="kpi-label">Da valutare / sotto soglia</span><span class="kpi-value" id="openIncidents">0</span></div>
+                    <div class="kpi kpi-active"><span class="kpi-label">Flusso di notifica attivo</span><span class="kpi-value" id="assessmentIncidents">0</span></div>
+                    <div class="kpi kpi-done"><span class="kpi-label">Chiusi</span><span class="kpi-value" id="closedIncidents">0</span></div>
+                </div>
+
+                <div class="grid-dashboard">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Scadenze degli adempimenti</h2>
+                            <span class="hint">i termini decorrono dalla presa di conoscenza</span>
+                        </div>
+                        <div id="deadlineList" class="deadline-list"><p class="empty">Caricamento…</p></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h2>Come funziona il flusso</h2></div>
+                        <ol class="howto">
+                            <li><strong>Registra</strong> l'incidente con durata, utenti impattati e impatto RID.</li>
+                            <li><strong>Valuta</strong> la significatività: il sistema applica le soglie del servizio coinvolto.</li>
+                            <li><strong>Classifica</strong> l'incidente su una voce della tassonomia ACN.</li>
+                            <li><strong>Attiva il flusso</strong>: vengono creati i tre adempimenti con i rispettivi termini.</li>
+                            <li><strong>Compila, finalizza e trasmetti</strong> pre-notifica, notifica e relazione finale. I dati già inseriti vengono riusati.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Incidenti recenti</h2>
+                        <a href="#incidenti" class="link">Vedi tutti →</a>
+                    </div>
+                    <div id="recentIncidents"></div>
+                </div>
+            </section>
+
+            <!-- ELENCO INCIDENTI: elenco degli incidenti con filtri per stato e ricerca -->
+            <section class="view" id="view-incidenti">
+                <div class="card">
+                    <div class="toolbar">
+                        <input type="search" id="incidentSearch" placeholder="Cerca per titolo…">
+                        <div class="filters" id="statusFilters">
+                            <button type="button" class="chip active" data-filter="ALL">Tutti</button>
+                            <button type="button" class="chip" data-filter="OPEN">Aperti</button>
+                            <button type="button" class="chip" data-filter="UNDER_ASSESSMENT">Flusso attivo</button>
+                            <button type="button" class="chip" data-filter="CLOSED">Chiusi</button>
+                        </div>
+                        <button type="button" id="loadIncidents" class="btn ghost">↻ Aggiorna</button>
+                    </div>
+                    <div id="incidentList"><p class="empty">Caricamento incidenti…</p></div>
+                </div>
+            </section>
+
+            <!-- DETTAGLIO INCIDENTE: il contenuto è generato da app.js (renderDetail) -->
+            <section class="view" id="view-incidente">
+                <div id="incidentDetail"></div>
+            </section>
+
+            <!-- NUOVO INCIDENTE: modulo di registrazione e modifica dell'incidente (validato da app.js e dal server) -->
+            <section class="view" id="view-nuovo">
+                <form id="incidentForm" class="form-layout" novalidate>
+                    <div id="editNotice" class="alert info" hidden></div>
+                    <div class="card">
+                        <div class="card-header"><h2>1. Dati generali</h2></div>
+                        <div class="field">
+                            <label for="title">Titolo incidente</label>
+                            <input type="text" id="title" maxlength="150" required
+                                   placeholder="Es. Ransomware sui server della cartella clinica">
+                        </div>
+                        <div class="field">
+                            <label for="description">Descrizione</label>
+                            <textarea id="description" maxlength="3000" rows="4" required
+                                      placeholder="Cosa è successo, quali sistemi sono coinvolti, prime azioni intraprese"></textarea>
+                        </div>
+                        <div class="field">
+                            <label>Servizio critico coinvolto</label>
+                            <div class="service-picker" id="servicePicker">
+                                <label class="service-option">
+                                    <input type="radio" name="affectedService" value="CUP" required>
+                                    <span><strong>CUP</strong><small>Prenotazioni e prestazioni</small></span>
+                                </label>
+                                <label class="service-option">
+                                    <input type="radio" name="affectedService" value="SISTEMI_CLINICI">
+                                    <span><strong>Sistemi clinici</strong><small>Cartella clinica elettronica</small></span>
+                                </label>
+                                <label class="service-option">
+                                    <input type="radio" name="affectedService" value="LABORATORIO">
+                                    <span><strong>Laboratorio analisi</strong><small>Richieste, campioni e referti (LIS)</small></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h2>2. Tempi</h2></div>
+                        <div class="grid-2">
+                            <div class="field">
+                                <label for="detectedAt">Rilevamento</label>
+                                <input type="datetime-local" id="detectedAt" required>
+                            </div>
+                            <div class="field">
+                                <label for="awareAt">Presa di conoscenza (evidenza)</label>
+                                <input type="datetime-local" id="awareAt" required>
+                                <small class="hint" id="awareAtHint">Da qui decorrono i termini di 24 e 72 ore.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h2>3. Impatto</h2></div>
+                        <div class="grid-2">
+                            <div class="field">
+                                <label for="outageMinutes">Durata dell'interruzione (minuti)</label>
+                                <input type="number" id="outageMinutes" min="0" value="0" required>
+                            </div>
+                            <div class="field">
+                                <label for="affectedUsers">Utenti impattati</label>
+                                <input type="number" id="affectedUsers" min="0" value="0" required>
+                            </div>
+                        </div>
+
+                        <!-- Anteprima informativa delle soglie del servizio scelto -->
+                        <div id="thresholdPreview" class="threshold-preview" hidden></div>
+
+                        <div class="grid-3">
+                            <div class="field">
+                                <label for="confidentialityImpact">Perdita di riservatezza</label>
+                                <select id="confidentialityImpact">
+                                    <option value="">Non ancora valutata</option>
+                                    <option value="true">Sì, confermata</option>
+                                    <option value="false">No</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="integrityImpact">Perdita di integrità</label>
+                                <select id="integrityImpact">
+                                    <option value="">Non ancora valutata</option>
+                                    <option value="true">Sì, confermata</option>
+                                    <option value="false">No</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="availabilityImpact">Perdita di disponibilità</label>
+                                <select id="availabilityImpact">
+                                    <option value="">Non ancora valutata</option>
+                                    <option value="true">Sì</option>
+                                    <option value="false">No</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" id="changeReasonCard" hidden>
+                        <div class="card-header"><h2>4. Motivazione della modifica</h2></div>
+                        <div class="field">
+                            <label for="changeReason" id="changeReasonLabel">Motivazione</label>
+                            <textarea id="changeReason" maxlength="2000" rows="3"
+                                      placeholder="Es. correzione di un errore di inserimento; conteggio utenti aggiornato dal SOC"></textarea>
+                            <small class="hint">Viene registrata nello storico delle modifiche insieme ai valori precedenti.</small>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <a href="#incidenti" class="btn ghost" id="incidentFormCancel">Annulla</a>
+                        <button type="submit" class="btn primary" id="incidentFormSubmit">Registra incidente</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- SOGLIE: soglie di significatività per servizio critico (modificabili) -->
+            <section class="view" id="view-soglie">
+                <div class="card formula">
+                    <h2>Regola di attivazione del flusso</h2>
+                    <pre>significativo ⇔ ( durata ≥ soglia minuti  <b>E</b>  utenti impattati ≥ soglia % del bacino )
+              <b>OPPURE</b> perdita di riservatezza confermata
+              <b>OPPURE</b> perdita di integrità confermata</pre>
+                    <p class="hint">Le soglie sono i livelli di servizio attesi dell'organizzazione (misura DE.CM-01).
+                        Servono ad attivare il flusso nel software e non sostituiscono la valutazione normativa.</p>
+                </div>
+                <div id="significanceRules" class="rules-grid"><p class="empty">Caricamento delle regole…</p></div>
+            </section>
+
+            <!-- TASSONOMIE: tassonomia di classificazione (DPCM 111/2025) e Tassonomia Cyber ACN -->
+            <section class="view" id="view-tassonomie">
+                <div id="taxonomyList" class="taxonomy-grid"><p class="empty">Caricamento…</p></div>
+            </section>
+
+            <!-- MATRICE: matrice dei campi obbligatori per adempimento, generata dal catalogo del server -->
+            <section class="view" id="view-matrice">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2>Campi obbligatori per adempimento</h2>
+                            <p class="hint">Generata dal codice (enum <code>ObligationField</code>): è la stessa definizione usata dal validatore.</p>
+                        </div>
+                        <a class="btn ghost" href="/api/obligation-fields/matrix.md" target="_blank">Scarica Markdown</a>
+                    </div>
+                    <div class="legend">
+                        <span class="req req-o">O</span> obbligatorio
+                        <span class="req req-f">F</span> facoltativo
+                        <span class="req req-n">–</span> non previsto
+                    </div>
+                    <div id="fieldMatrix"></div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Logica dell'interfaccia (SPA in JavaScript senza framework) -->
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+{
+  "exportFormat" : "nis2-csirt-export/1",
+  "exportedAt" : "2026-12-26T16:22:27.377119054Z",
+  "document" : {
+    "id" : "19731f1f-0f37-4d6d-b718-9914f7928628",
+    "incidentId" : "3906f1da-5cd8-4660-9cf1-2eea7ee58000",
+    "obligationType" : "FINAL_REPORT",
+    "status" : "TRANSMITTED",
+    "dueAt" : "2027-01-26T16:22:26.922756Z",
+    "transmittedAt" : "2026-12-26T16:22:27.104553Z",
+    "transmittedLate" : false,
+    "transmittedVersionId" : "431b7a58-ca57-44e4-8988-cc82e72d4011"
+  },
+  "version" : {
+    "id" : "431b7a58-ca57-44e4-8988-cc82e72d4011",
+    "versionNumber" : 2,
+    "finalized" : true,
+    "createdAt" : "2026-12-26T16:22:27.080509Z",
+    "contentSha256" : "15ad15aa1e03a0043dc547c38dfa11202aee2feba6e89a51e4291a9485f42d9a",
+    "integrityVerified" : true
+  },
+  "content" : {
+    "schema" : "nis2-obligation-document/1",
+    "obligationType" : "FINAL_REPORT",
+    "documentId" : "19731f1f-0f37-4d6d-b718-9914f7928628",
+    "incidentId" : "3906f1da-5cd8-4660-9cf1-2eea7ee58000",
+    "dueAt" : "2027-01-26T16:22:26.922756Z",
+    "fields" : {
+      "incidentTitle" : "Ransomware sui server dei sistemi clinici",
+      "affectedService" : "SISTEMI_CLINICI",
+      "detectedAt" : "2026-12-26T13:52:26Z",
+      "awareAt" : "2026-12-26T14:22:26Z",
+      "affectedUsers" : 2400,
+      "outageMinutes" : 95,
+      "taxonomyId" : "DPCM-111-2025-ICP",
+      "taxonomyEntryCode" : "ICP-A-19",
+      "taxonomyEntryDescription" : "Esfiltrazione (Exfiltration). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad esfiltrare dati dall'interno della rete verso risorse esterne.",
+      "cyberTags" : null,
+      "contactName" : "Responsabile SOC - Mario Rossi",
+      "contactEmail" : "soc@asl-esempio.it",
+      "contactPhone" : null,
+      "summary" : "Ransomware sui sistemi clinici, servizio interrotto.",
+      "suspectedMalicious" : true,
+      "crossBorderImpact" : false,
+      "severity" : "CRITICA",
+      "impactAssessment" : "Fermo di 95 minuti; esfiltrazione di referti.",
+      "indicatorsOfCompromise" : null,
+      "mitigationMeasures" : "Isolamento rete clinica, ripristino da backup offline, reset credenziali.",
+      "detailedDescription" : "Accesso via VPN con credenziali compromesse, movimento laterale, esfiltrazione, cifratura.",
+      "rootCause" : "Credenziali VPN compromesse senza MFA.",
+      "crossBorderDetails" : null
+    },
+    "classificationHistory" : [ {
+      "reclassificationId" : "2b853d2c-fc00-47be-9da1-4aa681e5634b",
+      "previousTaxonomyId" : "DPCM-111-2025-ICP",
+      "previousEntryCode" : "ICP-A-1",
+      "previousDescription" : "Infezione (Initial exploitation). Il soggetto ha evidenza dell'effettiva esecuzione non autorizzata di codice o malware veicolato attraverso vettori di infezione o sfruttando vulnerabilita' di risorse esposte in rete.",
+      "newTaxonomyId" : "DPCM-111-2025-ICP",
+      "newEntryCode" : "ICP-A-19",
+      "newDescription" : "Esfiltrazione (Exfiltration). Il soggetto ha evidenza dell'impiego non autorizzato di tecniche utili ad esfiltrare dati dall'interno della rete verso risorse esterne.",
+      "reclassifiedAt" : "2026-12-26T16:22:27.005459Z",
+      "reason" : "L analisi forense ha rilevato esfiltrazione di referti clinici prima della cifratura.",
+      "afterNotificationTransmitted" : true,
+      "notificationVersionId" : "99be3b60-d4dd-40b3-8481-e3ce24d7e3e4"
+    } ]
+  }
+}

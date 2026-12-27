@@ -1,0 +1,51 @@
+{
+  "exportFormat" : "nis2-csirt-export/1",
+  "exportedAt" : "2026-12-26T16:22:27.338634267Z",
+  "document" : {
+    "id" : "d600b7dd-fa58-4b40-a8dc-44c6cd1d50de",
+    "incidentId" : "3906f1da-5cd8-4660-9cf1-2eea7ee58000",
+    "obligationType" : "NOTIFICATION_72H",
+    "status" : "TRANSMITTED",
+    "dueAt" : "2026-12-29T14:22:26Z",
+    "transmittedAt" : "2026-12-26T16:22:26.922756Z",
+    "transmittedLate" : false,
+    "transmittedVersionId" : "99be3b60-d4dd-40b3-8481-e3ce24d7e3e4"
+  },
+  "version" : {
+    "id" : "99be3b60-d4dd-40b3-8481-e3ce24d7e3e4",
+    "versionNumber" : 2,
+    "finalized" : true,
+    "createdAt" : "2026-12-26T16:22:26.903130Z",
+    "contentSha256" : "76f724b67821a684c212f9d9b083e184bc7701308cc5f9d078278be2ef43977f",
+    "integrityVerified" : true
+  },
+  "content" : {
+    "schema" : "nis2-obligation-document/1",
+    "obligationType" : "NOTIFICATION_72H",
+    "documentId" : "d600b7dd-fa58-4b40-a8dc-44c6cd1d50de",
+    "incidentId" : "3906f1da-5cd8-4660-9cf1-2eea7ee58000",
+    "dueAt" : "2026-12-29T14:22:26Z",
+    "fields" : {
+      "incidentTitle" : "Ransomware sui server dei sistemi clinici",
+      "affectedService" : "SISTEMI_CLINICI",
+      "detectedAt" : "2026-12-26T13:52:26Z",
+      "awareAt" : "2026-12-26T14:22:26Z",
+      "affectedUsers" : 2400,
+      "outageMinutes" : 95,
+      "taxonomyId" : "DPCM-111-2025-ICP",
+      "taxonomyEntryCode" : "ICP-A-1",
+      "taxonomyEntryDescription" : "Infezione (Initial exploitation). Il soggetto ha evidenza dell'effettiva esecuzione non autorizzata di codice o malware veicolato attraverso vettori di infezione o sfruttando vulnerabilita' di risorse esposte in rete.",
+      "cyberTags" : null,
+      "contactName" : "Responsabile SOC - Mario Rossi",
+      "contactEmail" : "soc@asl-esempio.it",
+      "contactPhone" : null,
+      "summary" : "Ransomware sui sistemi clinici, servizio interrotto.",
+      "suspectedMalicious" : true,
+      "crossBorderImpact" : false,
+      "severity" : "ALTA",
+      "impactAssessment" : "Fermo di 95 minuti, 2.400 operatori impattati su 3.000 (80%).",
+      "indicatorsOfCompromise" : null,
+      "mitigationMeasures" : null
+    }
+  }
+}
