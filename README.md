@@ -131,3 +131,8 @@ Percorre l'intero flusso e salva PDF, JSON e audit trail in `scenario-output/`.
 
 Gli errori seguono RFC 9457 (`application/problem+json`); gli errori di
 validazione dei documenti riportano l'elenco `violations` con campo, codice e messaggio.
+
+## Contesto
+
+Project Work PW 29 (Tema 2 - Privacy e sicurezza aziendale), corso di laurea L-31
+Informatica per le aziende digitali, Università Telematica Pegaso.
